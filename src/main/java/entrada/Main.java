@@ -4,9 +4,8 @@ import entrada.database.DatabaseInitializer;
 import entrada.navigation.Page;
 import entrada.navigation.SceneManager;
 import entrada.session.UserSession;
+import entrada.ui.auth.LoginPage;
 import javafx.application.Application;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
 public class Main extends Application {
@@ -15,8 +14,10 @@ public class Main extends Application {
     public void start(Stage stage) {
         stage.setTitle("ENTRADA");
         SceneManager sceneManager = new SceneManager(stage, new UserSession());
-        sceneManager.registerPage(Page.LOGIN,
-                () -> new StackPane(new Label("ENTRADA is ready to grow.")));
+        stage.setMinWidth(360);
+        stage.setWidth(1100);
+        stage.setHeight(740);
+        sceneManager.registerPage(Page.LOGIN, () -> new LoginPage(sceneManager));
         sceneManager.showPage(Page.LOGIN);
     }
 
