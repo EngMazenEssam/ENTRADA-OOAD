@@ -1,5 +1,6 @@
 package entrada.model.user;
 
+import at.favre.lib.crypto.bcrypt.BCrypt;
 import entrada.enums.AccountStatus;
 import entrada.enums.Role;
 
@@ -18,13 +19,22 @@ public abstract class User {
     private final LocalDateTime createdAt;
 
     protected User(String fullName, String email, String passwordHash, Role role) {
-        this.id = UUID.randomUUID();
+        this(UUID.randomUUID(), fullName, email, passwordHash, role, AccountStatus.ACTIVE, LocalDateTime.now());
+    }
+
+    protected User(UUID id, String fullName, String email, String passwordHash, Role role,
+                   AccountStatus status, LocalDateTime createdAt) {
+        this.id = Objects.requireNonNull(id);
         this.fullName = requireText(fullName, "Full name");
         this.email = requireText(email, "Email");
         this.passwordHash = requireText(passwordHash, "Password hash");
         this.role = Objects.requireNonNull(role, "Role is required");
-        this.accountStatus = AccountStatus.ACTIVE;
-        this.createdAt = LocalDateTime.now();
+        this.accountStatus = Objects.requireNonNull(status);
+        this.createdAt = Objects.requireNonNull(createdAt);
+    }
+
+    public boolean matchesPassword(String password) {
+        return BCrypt.verifyer().verify(password.toCharArray(), passwordHash).verified;
     }
 
     public UUID getId() { return id; }

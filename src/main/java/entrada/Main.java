@@ -5,6 +5,7 @@ import entrada.navigation.Page;
 import entrada.navigation.SceneManager;
 import entrada.session.UserSession;
 import entrada.ui.auth.LoginPage;
+import entrada.ui.auth.RegisterPage;
 import javafx.application.Application;
 import javafx.stage.Stage;
 
@@ -18,6 +19,7 @@ public class Main extends Application {
         stage.setWidth(1100);
         stage.setHeight(740);
         sceneManager.registerPage(Page.LOGIN, () -> new LoginPage(sceneManager));
+        sceneManager.registerPage(Page.REGISTER, () -> new RegisterPage(sceneManager));
         sceneManager.showPage(Page.LOGIN);
     }
 

@@ -1,5 +1,6 @@
 package entrada.ui.auth;
 
+import entrada.controller.auth.LoginController;
 import entrada.navigation.Page;
 import entrada.navigation.SceneManager;
 import javafx.geometry.Pos;
@@ -75,7 +76,12 @@ public class LoginPage extends HBox {
         signIn.getStyleClass().add("sign-in");
         signIn.setMaxWidth(Double.MAX_VALUE);
         signIn.setDefaultButton(true);
-        signIn.setOnAction(event -> message.setText("Sign in is not available yet."));
+        LoginController controller = new LoginController(sceneManager);
+        message.setWrapText(true);
+        signIn.setOnAction(event -> {
+            message.setText(controller.login(email.getText(), password.getText()));
+            password.clear();
+        });
 
         Hyperlink register = new Hyperlink("Register");
         register.setOnAction(event -> openPage(Page.REGISTER));
