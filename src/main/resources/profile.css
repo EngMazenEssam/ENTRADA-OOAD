@@ -1,0 +1,44 @@
+.profile, .profile .viewport {
+    -fx-background-color: #F8F9FC;
+    -fx-font-size: 14px;
+    -fx-text-background-color: #202124;
+    -fx-focus-color: #FFC100;
+}
+.profile .content-box { -fx-padding: 20; }
+.profile .banner {
+    -fx-background-image: url("images/entrada-auth.jpg");
+    -fx-background-position: center top;
+    -fx-background-size: cover;
+    -fx-background-color: #202124;
+}
+.profile .banner .label { -fx-text-fill: white; }
+.profile .brand, .profile .name {
+    -fx-font-size: 23px;
+    -fx-font-weight: bold;
+}
+.profile .card {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+}
+.profile .card, .profile .banner { -fx-padding: 24; }
+.profile .heading {
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+}
+.profile .text-field, .profile .button {
+    -fx-background-radius: 24;
+    -fx-padding: 10 16;
+    -fx-background-color: #F1F3F7;
+    -fx-text-fill: #202124;
+}
+.profile .text-field:focused, .profile .button:focused {
+    -fx-border-color: #FFC100;
+    -fx-border-radius: 24;
+}
+.profile .button {
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+    -fx-background-color: white;
+}
+.profile .primary { -fx-background-color: #FFC100; }
+.profile .button:hover { -fx-background-color: #FFDC70; }

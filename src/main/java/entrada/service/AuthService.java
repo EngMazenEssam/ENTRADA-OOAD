@@ -48,6 +48,19 @@ public class AuthService {
             throw new IllegalArgumentException("Enter your organization name.");
         }
         email = validateEmail(email);
+        validatePassword(password, confirmation);
+        if (users.findByEmail(email) != null) {
+            throw new IllegalArgumentException("This email is already registered.");
+        }
+
+        String hash = hashPassword(password);
+        User user = role == Role.ATTENDEE
+                ? new Attendee(name, email, hash)
+                : new EventOrganizer(name, email, hash, organization);
+        users.save(user, hash);
+    }
+
+    static void validatePassword(String password, String confirmation) {
         if (password == null || password.isBlank() || confirmation == null || confirmation.isBlank()) {
             throw new IllegalArgumentException("Enter and confirm your password.");
         }
@@ -57,18 +70,13 @@ public class AuthService {
         if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new IllegalArgumentException("Password exceeds the 72-byte limit.");
         }
-        if (users.findByEmail(email) != null) {
-            throw new IllegalArgumentException("This email is already registered.");
-        }
-
-        String hash = BCrypt.withDefaults().hashToString(12, password.toCharArray());
-        User user = role == Role.ATTENDEE
-                ? new Attendee(name, email, hash)
-                : new EventOrganizer(name, email, hash, organization);
-        users.save(user, hash);
     }
 
-    private String validateEmail(String email) {
+    static String hashPassword(String password) {
+        return BCrypt.withDefaults().hashToString(12, password.toCharArray());
+    }
+
+    static String validateEmail(String email) {
         if (email == null || !email.strip().matches("[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+")) {
             throw new IllegalArgumentException("Enter a valid email address.");
         }

@@ -75,6 +75,37 @@ public class UserRepository {
         }
     }
 
+    public void updateProfile(UUID id, String name, String email) throws SQLException {
+        String sql = """
+                UPDATE users SET full_name = ?, email = ?
+                WHERE id = ? AND role = 'ATTENDEE' AND account_status = 'ACTIVE'
+                """;
+        try (Connection connection = DatabaseConnection.getConnection(databaseUrl);
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, name);
+            statement.setString(2, email);
+            statement.setString(3, id.toString());
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("Profile unavailable");
+            }
+        }
+    }
+
+    public void updatePassword(UUID id, String hash) throws SQLException {
+        String sql = """
+                UPDATE users SET password_hash = ?
+                WHERE id = ? AND role = 'ATTENDEE' AND account_status = 'ACTIVE'
+                """;
+        try (Connection connection = DatabaseConnection.getConnection(databaseUrl);
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, hash);
+            statement.setString(2, id.toString());
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("Profile unavailable");
+            }
+        }
+    }
+
     private User readUser(ResultSet row) throws SQLException {
         UUID id = UUID.fromString(row.getString("id"));
         String name = row.getString("full_name");

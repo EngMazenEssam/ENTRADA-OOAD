@@ -77,9 +77,22 @@ public class LoginPage extends HBox {
         signIn.setMaxWidth(Double.MAX_VALUE);
         signIn.setDefaultButton(true);
         LoginController controller = new LoginController(sceneManager);
+        Hyperlink profile = new Hyperlink("Open Profile");
+        profile.setVisible(false);
+        profile.managedProperty().bind(profile.visibleProperty());
+        profile.setOnAction(event -> {
+            if (sceneManager.canNavigateTo(Page.PROFILE)) {
+                openPage(Page.PROFILE);
+            } else {
+                message.setText("Please sign in again.");
+            }
+        });
         message.setWrapText(true);
         signIn.setOnAction(event -> {
+            var previous = sceneManager.getUserSession().getCurrentUser();
             message.setText(controller.login(email.getText(), password.getText()));
+            profile.setVisible(sceneManager.getUserSession().getCurrentUser() != previous
+                    && sceneManager.canNavigateTo(Page.PROFILE));
             password.clear();
         });
 
@@ -92,7 +105,7 @@ public class LoginPage extends HBox {
         VBox form = new VBox(18, logo, new VBox(6, title, intro),
                 new VBox(6, emailLabel, email),
                 new VBox(6, new Label("Password"), passwordRow, links),
-                signIn, account, message);
+                signIn, account, message, profile);
         form.setMaxWidth(520);
         form.setAlignment(Pos.CENTER_LEFT);
         form.getStyleClass().add("form");

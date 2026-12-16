@@ -70,7 +70,7 @@ class LoginTest {
         assertInstanceOf(Attendee.class, user);
         assertEquals(id, user.getId());
         assertEquals(created, user.getCreatedAt());
-        assertEquals(Page.ATTENDEE_DASHBOARD, LoginController.dashboardFor(user.getRole()));
+        assertEquals(Page.PROFILE, LoginController.dashboardFor(user.getRole()));
     }
 
     @Test
