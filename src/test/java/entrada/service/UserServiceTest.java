@@ -37,17 +37,22 @@ class UserServiceTest {
 
     @Test
     void editsPersistAcrossStartupAndNewLogin() throws IOException {
-        User original = session.getCurrentUser();
+        User original = new UserRepository(file).findByEmail(email);
         service.updateProfile(" Ada Ali ", " ada.ali@example.org ");
         assertEquals("Ada Ali", session.getCurrentUser().getFullName());
         assertEquals("ada.ali@example.org", session.getCurrentUser().getEmail());
         session.logout();
         assertNull(session.getCurrentUser());
+        assertFalse(session.isAuthenticated());
+        assertThrows(IllegalStateException.class, () -> service.updateProfile("Other", email));
         assertFalse(session.canAccess(Page.PROFILE));
 
         AuthService restarted = new AuthService(new UserRepository(file));
         User saved = restarted.login("ada.ali@example.org", password);
         assertEquals(original.getId(), saved.getId());
+        assertEquals(original.getRole(), saved.getRole());
+        assertEquals(original.getAccountStatus(), saved.getAccountStatus());
+        assertEquals(original.getCreatedAt(), saved.getCreatedAt());
         assertEquals("Ada Ali", saved.getFullName());
         assertThrows(IllegalArgumentException.class, () -> restarted.login(email, password));
     }
@@ -88,6 +93,9 @@ class UserServiceTest {
 
         service.changePassword(password, next, next);
         assertTrue(session.getCurrentUser().matchesPassword(next));
+        String json = Files.readString(file);
+        assertFalse(json.contains(password));
+        assertFalse(json.contains(next));
         AuthService restarted = new AuthService(new UserRepository(file));
         assertThrows(IllegalArgumentException.class, () -> restarted.login(email, password));
         assertEquals(email, restarted.login(email, next).getEmail());

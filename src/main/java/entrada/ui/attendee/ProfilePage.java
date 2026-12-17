@@ -3,108 +3,90 @@ package entrada.ui.attendee;
 import entrada.controller.attendee.ProfileController;
 import entrada.model.user.User;
 import entrada.navigation.SceneManager;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
-import javafx.scene.layout.*;
-
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
+import javafx.scene.layout.VBox;
 
 public class ProfilePage extends ScrollPane {
+    private final ProfileController controller;
+
     public ProfilePage(SceneManager scenes) {
-        ProfileController controller = new ProfileController(scenes);
+        controller = new ProfileController(scenes);
         User user = controller.currentUser();
-        if (user == null) {
-            setContent(new Label("Sign in as an attendee to view your profile."));
-            return;
-        }
-
-        getStylesheets().add(ProfilePage.class.getResource("/profile.css").toExternalForm());
-        getStyleClass().add("profile");
-        setFitToWidth(true);
-
-        Label brand = new Label("ENTRADA");
-        brand.getStyleClass().add("brand");
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
         Button logout = new Button("Logout");
         logout.setOnAction(event -> controller.logout());
-        HBox header = new HBox(12, brand, spacer, logout);
-        header.setAlignment(Pos.CENTER_LEFT);
 
-        Label fullName = new Label(user.getFullName());
-        fullName.getStyleClass().add("name");
-        Label address = new Label(user.getEmail());
-        String joined = user.getCreatedAt().format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH));
-        VBox banner = new VBox(5, fullName, address, new Label("Member since " + joined));
-        banner.getStyleClass().add("banner");
+        VBox content = new VBox(12);
+        content.setPadding(new Insets(16));
+        content.setAlignment(Pos.TOP_CENTER);
+        content.setStyle("-fx-background-color: #f2f2f2;");
+        if (user == null) {
+            content.getChildren().add(new Label("Sign in as an attendee to view your profile."));
+        } else {
+            content.getChildren().addAll(personalInformation(user), changePassword());
+        }
+        content.getChildren().add(logout);
+        setFitToWidth(true);
+        setFitToHeight(true);
+        setContent(content);
+    }
 
+    private VBox personalInformation(User user) {
         TextField name = new TextField(user.getFullName());
         TextField email = new TextField(user.getEmail());
-        name.setEditable(false);
-        email.setEditable(false);
-        Label feedback = new Label();
-        feedback.setWrapText(true);
-        Button edit = new Button("Edit Profile");
-        edit.getStyleClass().add("primary");
-        edit.setOnAction(event -> {
-            if (!name.isEditable()) {
-                name.setEditable(true);
-                email.setEditable(true);
-                edit.setText("Save Changes");
-                feedback.setText("");
-                name.requestFocus();
-                return;
-            }
-
+        Label role = new Label("Role: " + user.getRole());
+        Label message = new Label();
+        message.setWrapText(true);
+        Button save = new Button("Save Changes");
+        save.setOnAction(event -> {
             String error = controller.save(name.getText(), email.getText());
             if (!error.isEmpty()) {
-                feedback.setText(error);
+                message.setText(error);
                 return;
             }
             name.setText(user.getFullName());
             email.setText(user.getEmail());
-            fullName.setText(user.getFullName());
-            address.setText(user.getEmail());
-            name.setEditable(false);
-            email.setEditable(false);
-            edit.setText("Edit Profile");
-            feedback.setText("Profile saved.");
+            message.setText("Profile saved.");
         });
-        Label personalTitle = new Label("Personal Details");
-        personalTitle.getStyleClass().add("heading");
-        VBox details = new VBox(12, personalTitle, field("Full Name", name),
-                field("Email Address", email), edit, feedback);
-        details.getStyleClass().add("card");
 
+        VBox section = section("Personal Information");
+        section.getChildren().addAll(new Label("Full name"), name, new Label("Email"), email,
+                role, save, message);
+        return section;
+    }
+
+    private VBox changePassword() {
         PasswordField current = new PasswordField();
         PasswordField password = new PasswordField();
         PasswordField confirmation = new PasswordField();
-        Label result = new Label();
-        result.setWrapText(true);
-        Button update = new Button("Update Password");
-        update.getStyleClass().add("primary");
-        update.setOnAction(event -> {
-            result.setText(controller.changePassword(current.getText(), password.getText(), confirmation.getText()));
+        Label message = new Label();
+        message.setWrapText(true);
+        Button change = new Button("Change Password");
+        change.setOnAction(event -> {
+            String error = controller.changePassword(current.getText(), password.getText(), confirmation.getText());
+            if (!error.isEmpty()) {
+                message.setText(error);
+                return;
+            }
             current.clear();
             password.clear();
             confirmation.clear();
+            message.setText("Password updated.");
         });
-        Label passwordTitle = new Label("Change Password");
-        passwordTitle.getStyleClass().add("heading");
-        VBox security = new VBox(12, passwordTitle, field("Current Password", current),
-                field("New Password", password), field("Confirm New Password", confirmation), update, result);
-        security.getStyleClass().add("card");
 
-        VBox content = new VBox(16, header, banner, details, security);
-        content.setMaxWidth(820);
-        content.getStyleClass().add("content-box");
-        setContent(new StackPane(content));
+        VBox section = section("Change Password");
+        section.getChildren().addAll(new Label("Current password"), current,
+                new Label("New password"), password, new Label("Confirm new password"), confirmation,
+                change, message);
+        return section;
     }
 
-    private VBox field(String caption, TextField input) {
-        Label label = new Label(caption);
-        label.setLabelFor(input);
-        return new VBox(5, label, input);
+    private VBox section(String title) {
+        VBox section = new VBox(6, new Label(title), new Separator());
+        section.setMaxWidth(420);
+        section.setPadding(new Insets(14));
+        section.setStyle("-fx-background-color: white;");
+        return section;
     }
 }

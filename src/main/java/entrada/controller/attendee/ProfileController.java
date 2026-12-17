@@ -35,7 +35,7 @@ public class ProfileController {
     public String changePassword(String current, String password, String confirmation) {
         try {
             service.changePassword(current, password, confirmation);
-            return "Password updated.";
+            return "";
         } catch (IllegalArgumentException | IllegalStateException exception) {
             return exception.getMessage();
         } catch (IOException exception) {
