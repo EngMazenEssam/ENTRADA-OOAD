@@ -12,10 +12,10 @@ class DatabaseInitializerTest {
     @Test
     void createsEmptyArrayAndPreservesExistingData(@TempDir Path directory) throws Exception {
         Path file = directory.resolve("data/users.json");
-        DatabaseInitializer.initialize(file);
+        new JsonStorage(file).read();
         assertEquals("[]", Files.readString(file));
         Files.writeString(file, "[1]");
-        DatabaseInitializer.initialize(file);
+        new JsonStorage(file).read();
         assertEquals("[1]", Files.readString(file));
     }
 }

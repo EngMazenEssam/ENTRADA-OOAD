@@ -1,6 +1,6 @@
 package entrada;
 
-import entrada.database.DatabaseInitializer;
+import entrada.database.JsonStorage;
 import entrada.navigation.Page;
 import entrada.navigation.SceneManager;
 import entrada.repository.UserRepository;
@@ -29,7 +29,7 @@ public class Main extends Application {
     }
 
     public static void main(String[] args) throws IOException {
-        DatabaseInitializer.initialize(UserRepository.USERS_FILE);
+        new JsonStorage(UserRepository.USERS_FILE).initialize();
         launch(args);
     }
 }
