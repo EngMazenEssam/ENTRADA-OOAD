@@ -6,7 +6,7 @@ import entrada.navigation.SceneManager;
 import entrada.repository.UserRepository;
 import entrada.service.AuthService;
 
-import java.sql.SQLException;
+import java.io.IOException;
 
 public class RegisterController {
     private final SceneManager sceneManager;
@@ -22,7 +22,7 @@ public class RegisterController {
             authService.register(name, email, password, confirmation, role, organization);
         } catch (IllegalArgumentException exception) {
             return exception.getMessage();
-        } catch (SQLException exception) {
+        } catch (IOException exception) {
             return "Could not create your account. Please try again later.";
         }
         sceneManager.showPage(Page.LOGIN);

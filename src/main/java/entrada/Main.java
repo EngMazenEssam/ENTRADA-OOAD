@@ -3,12 +3,15 @@ package entrada;
 import entrada.database.DatabaseInitializer;
 import entrada.navigation.Page;
 import entrada.navigation.SceneManager;
+import entrada.repository.UserRepository;
 import entrada.session.UserSession;
 import entrada.ui.attendee.ProfilePage;
 import entrada.ui.auth.LoginPage;
 import entrada.ui.auth.RegisterPage;
 import javafx.application.Application;
 import javafx.stage.Stage;
+
+import java.io.IOException;
 
 public class Main extends Application {
 
@@ -25,8 +28,8 @@ public class Main extends Application {
         sceneManager.showPage(Page.LOGIN);
     }
 
-    public static void main(String[] args) {
-        DatabaseInitializer.initialize();
+    public static void main(String[] args) throws IOException {
+        DatabaseInitializer.initialize(UserRepository.USERS_FILE);
         launch(args);
     }
 }

@@ -7,19 +7,21 @@ ENTRADA is an Event Management System developed by a three-member team for a uni
 - Java 21
 - Maven
 - JavaFX 21
-- SQLite JDBC
+- Gson
 - JUnit 5
 
 ## Folder structure
 
 ```text
 src/main/java/entrada/   Application source code, organized by layer and feature
-src/main/resources/      Images and database resources
+src/main/resources/      Images and legacy schema
 src/test/java/entrada/   Automated tests
 docs/diagrams/           Class, sequence, and state diagrams
 ```
 
 The application uses a simple layered structure: models represent data, repositories handle persistence, services contain application logic, controllers coordinate use cases, and UI classes build the JavaFX interface.
+
+Run from the project root. Accounts are stored in data/users.json. The application creates an empty array on first use and uses data/users.json.lock to coordinate writes. Existing entrada.db accounts are not imported. Back up damaged JSON before repairing it.
 
 ## Run
 

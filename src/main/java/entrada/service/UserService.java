@@ -6,7 +6,7 @@ import entrada.repository.UserRepository;
 import entrada.session.UserSession;
 
 import java.nio.charset.StandardCharsets;
-import java.sql.SQLException;
+import java.io.IOException;
 
 public class UserService {
     private final UserRepository users;
@@ -24,7 +24,7 @@ public class UserService {
         return session.getCurrentUser();
     }
 
-    public void updateProfile(String name, String email) throws SQLException {
+    public void updateProfile(String name, String email) throws IOException {
         User user = currentAttendee();
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Enter your full name.");
@@ -37,12 +37,12 @@ public class UserService {
         }
 
         users.updateProfile(user.getId(), name, email);
-        // The session holds this user. Update it only after the database write succeeds.
+        // The session holds this user. Update it only after the file write succeeds.
         user.setFullName(name);
         user.setEmail(email);
     }
 
-    public void changePassword(String current, String password, String confirmation) throws SQLException {
+    public void changePassword(String current, String password, String confirmation) throws IOException {
         User user = currentAttendee();
         User stored = users.findByEmail(user.getEmail());
         if (stored == null || !stored.getId().equals(user.getId()) || current == null || current.isBlank()

@@ -5,6 +5,7 @@ target/
 # Java and local runtime files
 *.log
 *.db
+/data/
 *.db-shm
 *.db-wal
 *.sqlite

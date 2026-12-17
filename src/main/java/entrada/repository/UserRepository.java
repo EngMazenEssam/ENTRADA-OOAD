@@ -1,123 +1,155 @@
 package entrada.repository;
 
-import entrada.database.DatabaseConnection;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import entrada.database.JsonStorage;
 import entrada.enums.AccountStatus;
 import entrada.enums.Role;
 import entrada.model.user.*;
 
-import java.sql.*;
-import java.time.DateTimeException;
+import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public class UserRepository {
-    private final String databaseUrl;
+    public static final Path USERS_FILE = Path.of("data", "users.json");
+    private final JsonStorage storage;
+    private final Path lockFile;
 
     public UserRepository() {
-        this(DatabaseConnection.getDatabaseUrl());
+        this(USERS_FILE);
     }
 
-    public UserRepository(String databaseUrl) {
-        this.databaseUrl = databaseUrl;
+    public UserRepository(Path file) {
+        storage = new JsonStorage(file);
+        lockFile = file.resolveSibling(file.getFileName() + ".lock");
     }
 
-    public User findByEmail(String email) throws SQLException {
-        String sql = """
-                SELECT u.*, o.organization_name
-                FROM users u LEFT JOIN organizers o ON o.user_id = u.id
-                WHERE u.email = ?
-                """;
-        try (Connection connection = DatabaseConnection.getConnection(databaseUrl);
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, email);
-            try (ResultSet rows = statement.executeQuery()) {
-                return rows.next() ? readUser(rows) : null;
-            }
-        } catch (IllegalArgumentException | DateTimeException exception) {
-            throw new SQLException("Invalid account record", exception);
+    public User findByEmail(String email) throws IOException {
+        for (JsonElement row : readUsers()) {
+            User user = readUser(row.getAsJsonObject());
+            if (user.getEmail().equalsIgnoreCase(email.strip())) return user;
         }
+        return null;
     }
 
-    // User keeps its hash private, so the service supplies the same hash for storage.
-    public void save(User user, String passwordHash) throws SQLException {
-        String roleSql = switch (user.getRole()) {
-            case ATTENDEE -> "INSERT INTO attendees (user_id) VALUES (?)";
-            case EVENT_ORGANIZER -> "INSERT INTO organizers (user_id, organization_name) VALUES (?, ?)";
-            case SYSTEM_ADMINISTRATOR -> throw new IllegalArgumentException("Cannot register administrators.");
-        };
-        String sql = """
-                INSERT INTO users (id, full_name, email, password_hash, role, account_status, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                """;
-        try (Connection connection = DatabaseConnection.openTransaction(databaseUrl)) {
-            try (PreparedStatement account = connection.prepareStatement(sql);
-                 PreparedStatement details = connection.prepareStatement(roleSql)) {
-                String id = user.getId().toString();
-                account.setString(1, id);
-                account.setString(2, user.getFullName());
-                account.setString(3, user.getEmail());
-                account.setString(4, passwordHash);
-                account.setString(5, user.getRole().name());
-                account.setString(6, user.getAccountStatus().name());
-                account.setString(7, user.getCreatedAt().toString());
-                account.executeUpdate();
+    public User findById(UUID id) throws IOException {
+        for (JsonElement row : readUsers()) {
+            User user = readUser(row.getAsJsonObject());
+            if (user.getId().equals(id)) return user;
+        }
+        return null;
+    }
 
-                details.setString(1, id);
-                if (user instanceof EventOrganizer organizer) {
-                    details.setString(2, organizer.getOrganizationName());
+    public void save(User user, String passwordHash) throws IOException {
+        if (user.getRole() == Role.SYSTEM_ADMINISTRATOR) {
+            throw new IllegalArgumentException("Cannot register administrators.");
+        }
+        checkHash(passwordHash);
+        JsonObject row = new JsonObject();
+        row.addProperty("id", user.getId().toString());
+        row.addProperty("fullName", user.getFullName());
+        row.addProperty("email", user.getEmail());
+        row.addProperty("passwordHash", passwordHash);
+        row.addProperty("role", user.getRole().name());
+        row.addProperty("accountStatus", user.getAccountStatus().name());
+        row.addProperty("createdAt", user.getCreatedAt().toString());
+        if (user instanceof EventOrganizer organizer) {
+            row.addProperty("organizationName", organizer.getOrganizationName());
+        }
+        change(rows -> {
+            checkEmail(rows, user.getEmail(), null);
+            for (JsonElement element : rows) {
+                if (element.getAsJsonObject().get("id").equals(row.get("id"))) {
+                    throw new IllegalArgumentException("Duplicate user ID.");
                 }
-                details.executeUpdate();
-                connection.commit();
-            } catch (SQLException exception) {
-                connection.rollback();
-                throw exception;
+            }
+            rows.add(row);
+        });
+    }
+
+    public void updateProfile(UUID id, String name, String email) throws IOException {
+        if (name.isBlank() || email.isBlank()) throw new IllegalArgumentException("Name and email are required.");
+        change(rows -> {
+            JsonObject row = activeAttendee(rows, id);
+            checkEmail(rows, email.strip(), id);
+            row.addProperty("fullName", name.strip());
+            row.addProperty("email", email.strip());
+        });
+    }
+
+    public void updatePassword(UUID id, String hash) throws IOException {
+        checkHash(hash);
+        change(rows -> activeAttendee(rows, id).addProperty("passwordHash", hash));
+    }
+
+    private static void checkHash(String hash) {
+        if (hash == null || !hash.matches("[$]2[aby][$][0-9]{2}[$][./A-Za-z0-9]{53}")) {
+            throw new IllegalArgumentException("Expected a bcrypt hash.");
+        }
+    }
+
+    private void checkEmail(JsonArray rows, String email, UUID except) {
+        for (JsonElement element : rows) {
+            User user = readUser(element.getAsJsonObject());
+            if (!user.getId().equals(except) && user.getEmail().equalsIgnoreCase(email)) {
+                throw new IllegalArgumentException("This email is already registered.");
             }
         }
     }
 
-    public void updateProfile(UUID id, String name, String email) throws SQLException {
-        String sql = """
-                UPDATE users SET full_name = ?, email = ?
-                WHERE id = ? AND role = 'ATTENDEE' AND account_status = 'ACTIVE'
-                """;
-        try (Connection connection = DatabaseConnection.getConnection(databaseUrl);
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, name);
-            statement.setString(2, email);
-            statement.setString(3, id.toString());
-            if (statement.executeUpdate() != 1) {
-                throw new SQLException("Profile unavailable");
+    private JsonObject activeAttendee(JsonArray rows, UUID id) {
+        for (JsonElement element : rows) {
+            User user = readUser(element.getAsJsonObject());
+            if (user.getId().equals(id) && user instanceof Attendee
+                    && user.getAccountStatus() == AccountStatus.ACTIVE) {
+                return element.getAsJsonObject();
+            }
+        }
+        throw new IllegalStateException("Profile unavailable.");
+    }
+
+    // Lock the whole read/check/write sequence across repositories and application instances.
+    private void change(Consumer<JsonArray> edit) throws IOException {
+        synchronized (UserRepository.class) {
+            Files.createDirectories(lockFile.toAbsolutePath().getParent());
+            try (FileChannel channel = FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+                 var lock = channel.lock()) {
+                JsonArray rows = readUsers();
+                edit.accept(rows);
+                storage.write(rows);
             }
         }
     }
 
-    public void updatePassword(UUID id, String hash) throws SQLException {
-        String sql = """
-                UPDATE users SET password_hash = ?
-                WHERE id = ? AND role = 'ATTENDEE' AND account_status = 'ACTIVE'
-                """;
-        try (Connection connection = DatabaseConnection.getConnection(databaseUrl);
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, hash);
-            statement.setString(2, id.toString());
-            if (statement.executeUpdate() != 1) {
-                throw new SQLException("Profile unavailable");
-            }
+    private JsonArray readUsers() throws IOException {
+        JsonArray rows = storage.read();
+        try {
+            for (JsonElement element : rows) readUser(element.getAsJsonObject());
+        } catch (RuntimeException e) {
+            throw new IOException("Invalid user record", e);
         }
+        return rows;
     }
 
-    private User readUser(ResultSet row) throws SQLException {
-        UUID id = UUID.fromString(row.getString("id"));
-        String name = row.getString("full_name");
-        String email = row.getString("email");
-        String hash = row.getString("password_hash");
-        AccountStatus status = AccountStatus.valueOf(row.getString("account_status"));
-        LocalDateTime created = LocalDateTime.parse(row.getString("created_at").replace(' ', 'T'));
-
-        return switch (Role.valueOf(row.getString("role"))) {
+    private User readUser(JsonObject row) {
+        UUID id = UUID.fromString(row.get("id").getAsString());
+        String name = row.get("fullName").getAsString();
+        String email = row.get("email").getAsString();
+        String hash = row.get("passwordHash").getAsString();
+        checkHash(hash);
+        AccountStatus status = AccountStatus.valueOf(row.get("accountStatus").getAsString());
+        LocalDateTime created = LocalDateTime.parse(row.get("createdAt").getAsString());
+        return switch (Role.valueOf(row.get("role").getAsString())) {
             case ATTENDEE -> new Attendee(id, name, email, hash, status, created);
             case EVENT_ORGANIZER -> new EventOrganizer(id, name, email, hash, status, created,
-                    row.getString("organization_name"));
+                    row.get("organizationName").getAsString());
             case SYSTEM_ADMINISTRATOR -> new SystemAdministrator(id, name, email, hash, status, created);
         };
     }

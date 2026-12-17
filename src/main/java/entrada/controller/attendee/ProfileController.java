@@ -6,7 +6,7 @@ import entrada.navigation.SceneManager;
 import entrada.repository.UserRepository;
 import entrada.service.UserService;
 
-import java.sql.SQLException;
+import java.io.IOException;
 
 public class ProfileController {
     private final SceneManager scenes;
@@ -27,7 +27,7 @@ public class ProfileController {
             return "";
         } catch (IllegalArgumentException | IllegalStateException exception) {
             return exception.getMessage();
-        } catch (SQLException exception) {
+        } catch (IOException exception) {
             return "Could not save your details. Please try again.";
         }
     }
@@ -38,7 +38,7 @@ public class ProfileController {
             return "Password updated.";
         } catch (IllegalArgumentException | IllegalStateException exception) {
             return exception.getMessage();
-        } catch (SQLException exception) {
+        } catch (IOException exception) {
             return "Could not update your password. Please try again.";
         }
     }

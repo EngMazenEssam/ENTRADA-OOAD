@@ -9,7 +9,7 @@ import entrada.model.user.User;
 import entrada.repository.UserRepository;
 
 import java.nio.charset.StandardCharsets;
-import java.sql.SQLException;
+import java.io.IOException;
 
 public class AuthService {
     private final UserRepository users;
@@ -18,7 +18,7 @@ public class AuthService {
         this.users = users;
     }
 
-    public User login(String email, String password) throws SQLException {
+    public User login(String email, String password) throws IOException {
         if (email == null || email.isBlank() || password == null || password.isBlank()) {
             throw new IllegalArgumentException("Enter your email and password.");
         }
@@ -37,7 +37,7 @@ public class AuthService {
     }
 
     public void register(String name, String email, String password, String confirmation,
-                         Role role, String organization) throws SQLException {
+                         Role role, String organization) throws IOException {
         if (role != Role.ATTENDEE && role != Role.EVENT_ORGANIZER) {
             throw new IllegalArgumentException("Choose Attendee or Event Organizer.");
         }

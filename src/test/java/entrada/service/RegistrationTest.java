@@ -1,7 +1,5 @@
 package entrada.service;
 
-import entrada.database.DatabaseConnection;
-import entrada.database.DatabaseInitializer;
 import entrada.enums.AccountStatus;
 import entrada.enums.Role;
 import entrada.model.user.Attendee;
@@ -11,8 +9,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.SQLException;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -20,51 +19,57 @@ import static org.junit.jupiter.api.Assertions.*;
 class RegistrationTest {
     private final String email = "test@example.org";
     private final String password = UUID.randomUUID().toString();
-    private String url;
+    private Path file;
     private UserRepository users;
     private AuthService auth;
 
     @BeforeEach
     void setup(@TempDir Path directory) {
-        url = "jdbc:sqlite:" + directory.resolve("registration.db");
-        DatabaseInitializer.initialize(url);
-        users = new UserRepository(url);
+        file = directory.resolve("users.json");
+        users = new UserRepository(file);
         auth = new AuthService(users);
     }
 
-    private void registerAttendee() throws SQLException {
+    private void registerAttendee() throws IOException {
         auth.register("Student", email, password, password, Role.ATTENDEE, "");
     }
 
     @Test
-    void attendeeCanLoginAndOnlyHashIsStored() throws SQLException {
+    void attendeeCanLoginAndOnlyHashIsStored() throws IOException {
         registerAttendee();
         var user = assertInstanceOf(Attendee.class, auth.login(email, password));
         assertEquals(AccountStatus.ACTIVE, user.getAccountStatus());
-        try (var connection = DatabaseConnection.getConnection(url);
-             var statement = connection.createStatement();
-             var rows = statement.executeQuery(
-                     "SELECT password_hash FROM users JOIN attendees ON users.id = attendees.user_id")) {
-            assertTrue(rows.next());
-            String hash = rows.getString("password_hash");
-            assertNotEquals(password, hash);
-            assertTrue(hash.startsWith("$2"));
-        }
+        String json = Files.readString(file);
+        assertFalse(json.contains(password));
+        assertTrue(json.contains("$2"));
+        var reopened = new UserRepository(file);
+        assertEquals(email, reopened.findById(user.getId()).getEmail());
+        assertEquals(user.getId(), new AuthService(reopened).login(email, password).getId());
     }
 
     @Test
-    void organizerCanLoginWithOrganization() throws SQLException {
+    void organizerCanLoginWithOrganization() throws IOException {
         auth.register("Organizer", email, password, password, Role.EVENT_ORGANIZER, "Cairo Events");
         var user = assertInstanceOf(EventOrganizer.class, auth.login(email, password));
         assertEquals("Cairo Events", user.getOrganizationName());
     }
 
     @Test
-    void rejectsDuplicateEmail() throws SQLException {
+    void rejectsDuplicateEmail() throws IOException {
         registerAttendee();
         assertThrows(IllegalArgumentException.class, () ->
                 auth.register("Another", " " + email + " ", password, password, Role.EVENT_ORGANIZER, "Events"));
         assertEquals("Student", auth.login(email, password).getFullName());
+    }
+
+    @Test
+    void repositoryRejectsDuplicateEvenWhenServiceCheckIsSkipped() throws IOException {
+        registerAttendee();
+        String original = Files.readString(file);
+        String hash = AuthService.hashPassword(password);
+        Attendee duplicate = new Attendee("Other", "TEST@example.org", hash);
+        assertThrows(IllegalArgumentException.class, () -> new UserRepository(file).save(duplicate, hash));
+        assertEquals(original, Files.readString(file));
     }
 
     @Test
@@ -94,7 +99,7 @@ class RegistrationTest {
     }
 
     @Test
-    void cannotRegisterAdministrator() throws SQLException {
+    void cannotRegisterAdministrator() throws IOException {
         reject("Student", email, password, password, Role.SYSTEM_ADMINISTRATOR);
         assertNull(users.findByEmail(email));
     }
@@ -105,15 +110,11 @@ class RegistrationTest {
     }
 
     @Test
-    void failedRoleInsertRollsBackAccount() throws SQLException {
-        try (var connection = DatabaseConnection.getConnection(url);
-             var statement = connection.createStatement()) {
-            statement.execute("""
-                    CREATE TRIGGER fail_insert BEFORE INSERT ON attendees
-                    BEGIN SELECT RAISE(ABORT, 'Test failure'); END
-                    """);
+    void invalidDataIsNeverOverwritten() throws IOException {
+        for (String broken : new String[]{"", "null", "[", "[{}]", "[1,]", "{}"}) {
+            Files.writeString(file, broken);
+            assertThrows(IOException.class, this::registerAttendee);
+            assertEquals(broken, Files.readString(file));
         }
-        assertThrows(SQLException.class, this::registerAttendee);
-        assertNull(users.findByEmail(email));
     }
 }

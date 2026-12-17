@@ -7,7 +7,7 @@ import entrada.navigation.SceneManager;
 import entrada.repository.UserRepository;
 import entrada.service.AuthService;
 
-import java.sql.SQLException;
+import java.io.IOException;
 
 public class LoginController {
     private final SceneManager sceneManager;
@@ -28,7 +28,7 @@ public class LoginController {
             user = authService.login(email, password);
         } catch (IllegalArgumentException exception) {
             return exception.getMessage();
-        } catch (SQLException exception) {
+        } catch (IOException exception) {
             return "Sign in is unavailable. Please try again later.";
         }
 
@@ -43,7 +43,6 @@ public class LoginController {
 
     static Page dashboardFor(Role role) {
         return switch (role) {
-            // TODO: Redirect attendees to HOME after the Home page is implemented.
             case ATTENDEE -> Page.PROFILE;
             case EVENT_ORGANIZER -> Page.ORGANIZER_DASHBOARD;
             case SYSTEM_ADMINISTRATOR -> Page.ADMIN_DASHBOARD;

@@ -1,7 +1,5 @@
 package entrada.service;
 
-import entrada.database.DatabaseConnection;
-import entrada.database.DatabaseInitializer;
 import entrada.enums.Role;
 import entrada.model.user.EventOrganizer;
 import entrada.model.user.User;
@@ -12,8 +10,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.SQLException;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -22,15 +21,14 @@ class UserServiceTest {
     private final String email = "ada@example.org";
     private final String password = UUID.randomUUID().toString();
     private final UserSession session = new UserSession();
-    private String url;
+    private Path file;
     private AuthService auth;
     private UserService service;
 
     @BeforeEach
-    void setup(@TempDir Path directory) throws SQLException {
-        url = "jdbc:sqlite:" + directory.resolve("profile.db");
-        DatabaseInitializer.initialize(url);
-        UserRepository users = new UserRepository(url);
+    void setup(@TempDir Path directory) throws IOException {
+        file = directory.resolve("users.json");
+        UserRepository users = new UserRepository(file);
         auth = new AuthService(users);
         auth.register("Ada", email, password, password, Role.ATTENDEE, "");
         session.setCurrentUser(auth.login(email, password));
@@ -38,7 +36,7 @@ class UserServiceTest {
     }
 
     @Test
-    void editsPersistAcrossStartupAndNewLogin() throws SQLException {
+    void editsPersistAcrossStartupAndNewLogin() throws IOException {
         User original = session.getCurrentUser();
         service.updateProfile(" Ada Ali ", " ada.ali@example.org ");
         assertEquals("Ada Ali", session.getCurrentUser().getFullName());
@@ -47,8 +45,7 @@ class UserServiceTest {
         assertNull(session.getCurrentUser());
         assertFalse(session.canAccess(Page.PROFILE));
 
-        DatabaseInitializer.initialize(url);
-        AuthService restarted = new AuthService(new UserRepository(url));
+        AuthService restarted = new AuthService(new UserRepository(file));
         User saved = restarted.login("ada.ali@example.org", password);
         assertEquals(original.getId(), saved.getId());
         assertEquals("Ada Ali", saved.getFullName());
@@ -56,26 +53,22 @@ class UserServiceTest {
     }
 
     @Test
-    void nameOnlyEditKeepsCurrentEmail() throws SQLException {
+    void nameOnlyEditKeepsCurrentEmail() throws IOException {
         service.updateProfile("Ada Ali", email);
         assertEquals("Ada Ali", auth.login(email, password).getFullName());
         assertEquals(email, session.getCurrentUser().getEmail());
     }
 
     @Test
-    void failedDatabaseWriteLeavesSessionUnchanged() throws SQLException {
-        try (var connection = DatabaseConnection.getConnection(url);
-             var statement = connection.prepareStatement("UPDATE users SET account_status = 'SUSPENDED' WHERE id = ?")) {
-            statement.setString(1, session.getCurrentUser().getId().toString());
-            statement.executeUpdate();
-        }
-        assertThrows(SQLException.class, () -> service.updateProfile("Other", "other@example.org"));
+    void suspendedAccountLeavesSessionUnchanged() throws IOException {
+        Files.writeString(file, Files.readString(file).replace("ACTIVE", "SUSPENDED"));
+        assertThrows(IllegalStateException.class, () -> service.updateProfile("Other", "other@example.org"));
         assertEquals("Ada", session.getCurrentUser().getFullName());
         assertEquals(email, session.getCurrentUser().getEmail());
     }
 
     @Test
-    void invalidAndDuplicateDetailsLeaveAccountUnchanged() throws SQLException {
+    void invalidAndDuplicateDetailsLeaveAccountUnchanged() throws IOException {
         auth.register("Other", "other@example.org", password, password, Role.ATTENDEE, "");
         assertThrows(IllegalArgumentException.class, () -> service.updateProfile(" ", email));
         assertThrows(IllegalArgumentException.class, () -> service.updateProfile("Ada", " "));
@@ -87,7 +80,7 @@ class UserServiceTest {
     }
 
     @Test
-    void passwordChangeRequiresCurrentPasswordAndMatchingConfirmation() throws SQLException {
+    void passwordChangeRequiresCurrentPasswordAndMatchingConfirmation() throws IOException {
         String next = UUID.randomUUID().toString();
         assertThrows(IllegalArgumentException.class, () -> service.changePassword("wrong", next, next));
         assertThrows(IllegalArgumentException.class, () -> service.changePassword(password, next, "different"));
@@ -95,8 +88,7 @@ class UserServiceTest {
 
         service.changePassword(password, next, next);
         assertTrue(session.getCurrentUser().matchesPassword(next));
-        DatabaseInitializer.initialize(url);
-        AuthService restarted = new AuthService(new UserRepository(url));
+        AuthService restarted = new AuthService(new UserRepository(file));
         assertThrows(IllegalArgumentException.class, () -> restarted.login(email, password));
         assertEquals(email, restarted.login(email, next).getEmail());
     }

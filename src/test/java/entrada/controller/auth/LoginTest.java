@@ -1,8 +1,6 @@
 package entrada.controller.auth;
 
 import at.favre.lib.crypto.bcrypt.BCrypt;
-import entrada.database.DatabaseConnection;
-import entrada.database.DatabaseInitializer;
 import entrada.enums.AccountStatus;
 import entrada.enums.Role;
 import entrada.model.user.*;
@@ -15,9 +13,9 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -28,43 +26,25 @@ class LoginTest {
     private final String email = "student@example.org";
     private final String password = UUID.randomUUID().toString();
     private final LocalDateTime created = LocalDateTime.of(2026, 1, 1, 12, 0);
-    private String url;
+    private Path file;
     private AuthService service;
 
     @BeforeEach
     void setup(@TempDir Path directory) {
-        url = "jdbc:sqlite:" + directory.resolve("login.db");
-        DatabaseInitializer.initialize(url);
-        service = new AuthService(new UserRepository(url));
+        file = directory.resolve("users.json");
+        service = new AuthService(new UserRepository(file));
     }
 
     private void insertUser(Role role, AccountStatus status) throws Exception {
-        String sql = """
-                INSERT INTO users (id, full_name, email, password_hash, role, account_status, created_at)
-                VALUES (?, 'Test User', ?, ?, ?, ?, ?)
-                """;
-        try (Connection connection = DatabaseConnection.getConnection(url);
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, id.toString());
-            statement.setString(2, email);
-            statement.setString(3, BCrypt.withDefaults().hashToString(4, password.toCharArray()));
-            statement.setString(4, role.name());
-            statement.setString(5, status.name());
-            statement.setString(6, created.toString());
-            statement.executeUpdate();
-
-            if (role == Role.EVENT_ORGANIZER) {
-                try (PreparedStatement organizer = connection.prepareStatement(
-                        "INSERT INTO organizers (user_id, organization_name) VALUES (?, 'Test Events')")) {
-                    organizer.setString(1, id.toString());
-                    organizer.executeUpdate();
-                }
-            }
-        }
+        String hash = BCrypt.withDefaults().hashToString(4, password.toCharArray());
+        Files.writeString(file, """
+                [{"id":"%s","fullName":"Test User","email":"%s","passwordHash":"%s",
+                  "role":"%s","accountStatus":"%s","createdAt":"%s","organizationName":"Test Events"}]
+                """.formatted(id, email, hash, role, status, created));
     }
 
     @Test
-    void attendeeKeepsDatabaseIdentity() throws Exception {
+    void attendeeKeepsIdentity() throws Exception {
         insertUser(Role.ATTENDEE, AccountStatus.ACTIVE);
         User user = service.login(" " + email + " ", password);
         assertInstanceOf(Attendee.class, user);
