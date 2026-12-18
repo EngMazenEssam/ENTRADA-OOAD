@@ -15,6 +15,7 @@
         <maven.compiler.release>21</maven.compiler.release>
         <javafx.version>21.0.6</javafx.version>
         <junit.version>5.11.4</junit.version>
+        <application.main.class>entrada.Main</application.main.class>
     </properties>
 
     <dependencies>
@@ -51,7 +52,7 @@
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>0.0.8</version>
                 <configuration>
-                    <mainClass>entrada.Main</mainClass>
+                    <mainClass>${application.main.class}</mainClass>
                 </configuration>
             </plugin>
             <plugin>
@@ -61,4 +62,13 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>preview</id>
+            <properties>
+                <application.main.class>entrada.preview.PreviewLauncher</application.main.class>
+            </properties>
+        </profile>
+    </profiles>
 </project>
