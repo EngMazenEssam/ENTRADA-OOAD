@@ -5,6 +5,7 @@ import entrada.enums.EventCategory;
 import entrada.enums.EventStatus;
 import entrada.enums.PaymentStatus;
 import entrada.enums.Role;
+import entrada.enums.TicketStatus;
 import entrada.model.booking.Booking;
 import entrada.model.booking.Payment;
 import entrada.model.event.Event;
@@ -21,6 +22,8 @@ import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 
 public class DashboardService {
 
@@ -49,12 +52,14 @@ public class DashboardService {
                                                       LocalDateTime now) {
         Map<Month, Integer> attendance = new EnumMap<>(Month.class);
         for (Month month : Month.values()) attendance.put(month, 0);
+        Set<java.util.UUID> attendedEventIds = new HashSet<>();
 
         for (Booking booking : bookings) {
             Event event = booking.getEvent();
             if (belongsTo(attendee, booking)
-                    && booking.getStatus() == BookingStatus.CONFIRMED
-                    && !event.getEndDateTime().isAfter(now)) {
+                    && event.getStartDateTime().getYear() == now.getYear()
+                    && hasUsedTicket(booking)
+                    && attendedEventIds.add(event.getId())) {
                 attendance.merge(event.getStartDateTime().getMonth(), 1, Integer::sum);
             }
         }
@@ -109,6 +114,10 @@ public class DashboardService {
 
     private boolean belongsTo(Attendee attendee, SavedEvent savedEvent) {
         return savedEvent.getAttendee().getId().equals(attendee.getId());
+    }
+
+    private boolean hasUsedTicket(Booking booking) {
+        return booking.getTickets().stream().anyMatch(ticket -> ticket.getStatus() == TicketStatus.USED);
     }
 
     public record BookingSummary(String eventName, LocalDateTime eventDate, BookingStatus status,

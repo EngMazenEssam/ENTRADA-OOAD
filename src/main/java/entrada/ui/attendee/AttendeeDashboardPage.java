@@ -84,6 +84,7 @@ public class AttendeeDashboardPage {
         LineChart<String, Number> chart = new LineChart<>(monthAxis, countAxis);
         chart.setTitle("Monthly Events Attended");
         chart.setLegendVisible(false);
+        chart.setAnimated(false);
         chart.setPrefWidth(500);
         chart.setPrefHeight(300);
         XYChart.Series<String, Number> series = new XYChart.Series<>();
@@ -97,6 +98,7 @@ public class AttendeeDashboardPage {
     private VBox savedEventsChartSection() {
         PieChart chart = new PieChart();
         chart.setTitle("Saved Events by Category");
+        chart.setAnimated(false);
         chart.setPrefWidth(400);
         chart.setPrefHeight(300);
         for (Map.Entry<EventCategory, Integer> entry : controller.getSavedEventsByCategory().entrySet()) {

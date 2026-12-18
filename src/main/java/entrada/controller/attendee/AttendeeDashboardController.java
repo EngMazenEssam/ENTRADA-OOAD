@@ -18,9 +18,9 @@ import java.util.Objects;
 public class AttendeeDashboardController {
     private final UserSession userSession;
     private final DashboardService dashboardService;
-    private final List<Booking> bookings;
-    private final List<Payment> payments;
-    private final List<SavedEvent> savedEvents;
+    private List<Booking> bookings;
+    private List<Payment> payments;
+    private List<SavedEvent> savedEvents;
 
     public AttendeeDashboardController(UserSession userSession, DashboardService dashboardService,
                                        Collection<Booking> bookings, Collection<Payment> payments,
@@ -30,6 +30,14 @@ public class AttendeeDashboardController {
         this.bookings = List.copyOf(bookings);
         this.payments = List.copyOf(payments);
         this.savedEvents = List.copyOf(savedEvents);
+    }
+
+    /** Replaces dashboard data after shared repositories load fresh JSON data. */
+    public void updateData(Collection<Booking> bookings, Collection<Payment> payments,
+                           Collection<SavedEvent> savedEvents) {
+        this.bookings = List.copyOf(Objects.requireNonNull(bookings, "Bookings are required"));
+        this.payments = List.copyOf(Objects.requireNonNull(payments, "Payments are required"));
+        this.savedEvents = List.copyOf(Objects.requireNonNull(savedEvents, "Saved events are required"));
     }
 
     public boolean isAttendeeSession() {

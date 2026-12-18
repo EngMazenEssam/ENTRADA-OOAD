@@ -38,6 +38,8 @@ public class NavigationBar extends HBox {
         if (userSession.hasRole(Role.ATTENDEE)) {
             getChildren().add(createNavigationButton("Explore Events", Page.EXPLORE_EVENTS));
             getChildren().add(createNavigationButton("Saved Events", Page.SAVED_EVENTS));
+            getChildren().add(createNavigationButton("Itinerary", Page.ITINERARY));
+            getChildren().add(createNavigationButton("Profile", Page.PROFILE));
         }
         if (userSession.hasRole(Role.SYSTEM_ADMINISTRATOR)) {
             getChildren().add(createNavigationButton("Manage Users", Page.MANAGE_USERS));

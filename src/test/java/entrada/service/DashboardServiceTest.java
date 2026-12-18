@@ -29,16 +29,24 @@ class DashboardServiceTest {
         Attendee otherAttendee = new Attendee("Omar", "omar@example.com", "hash");
         Event past = event("Past Event", EventCategory.CONFERENCE, LocalDateTime.of(2026, 3, 10, 10, 0));
         Event future = event("Future Event", EventCategory.WORKSHOP, LocalDateTime.of(2026, 7, 10, 10, 0));
+        Event previousYear = event("Previous Year Event", EventCategory.CONFERENCE,
+                LocalDateTime.of(2025, 3, 10, 10, 0));
         Booking paidPastBooking = confirmedBooking(attendee, past);
+        Booking duplicatePastBooking = confirmedBooking(attendee, past);
         Booking futureBooking = confirmedBooking(attendee, future);
+        Booking previousYearBooking = confirmedBooking(attendee, previousYear);
         Booking otherBooking = confirmedBooking(otherAttendee, future);
+        paidPastBooking.getTickets().getFirst().markUsed();
+        duplicatePastBooking.getTickets().getFirst().markUsed();
+        previousYearBooking.getTickets().getFirst().markUsed();
         Payment completedPayment = new Payment(paidPastBooking, paidPastBooking.getTotalAmount(), PaymentMethod.CARD);
         completedPayment.complete();
 
         LocalDateTime now = LocalDateTime.of(2026, 6, 1, 12, 0);
         assertEquals(1, service.countUpcomingBookings(attendee, List.of(futureBooking, otherBooking), now));
         assertEquals(new BigDecimal("50"), service.calculateTotalSpending(attendee, List.of(completedPayment)));
-        assertEquals(1, service.getMonthlyAttendance(attendee, List.of(paidPastBooking, futureBooking), now).get(Month.MARCH));
+        assertEquals(1, service.getMonthlyAttendance(attendee,
+                List.of(paidPastBooking, duplicatePastBooking, previousYearBooking, futureBooking), now).get(Month.MARCH));
         assertEquals(0, service.getMonthlyAttendance(attendee, List.of(futureBooking), now).get(Month.JULY));
         assertEquals(1, service.countSavedEvents(attendee, List.of(new SavedEvent(attendee, future),
                 new SavedEvent(otherAttendee, past))));

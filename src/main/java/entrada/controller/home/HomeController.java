@@ -8,13 +8,14 @@ import entrada.session.UserSession;
 
 import java.time.LocalDateTime;
 import java.util.Comparator;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 
 public class HomeController {
     private final SceneManager sceneManager;
     private final UserSession userSession;
-    private final List<Event> events;
+    private List<Event> events;
 
     public HomeController(SceneManager sceneManager, UserSession userSession, List<Event> events) {
         this.sceneManager = Objects.requireNonNull(sceneManager, "Scene manager is required");
@@ -27,15 +28,18 @@ public class HomeController {
     }
 
     public List<Event> getFeaturedEvents() {
-        return publishedEvents().stream().limit(3).toList();
+        return publishedUpcomingEvents().stream().limit(3).toList();
     }
 
     public List<Event> getUpcomingEvents() {
-        return publishedEvents().stream()
-                .filter(event -> event.getStartDateTime().isAfter(LocalDateTime.now()))
-                .sorted(Comparator.comparing(Event::getStartDateTime))
+        return publishedUpcomingEvents().stream()
                 .limit(6)
                 .toList();
+    }
+
+    /** Replaces the page data after shared repositories load fresh JSON data. */
+    public void updateEvents(Collection<Event> events) {
+        this.events = List.copyOf(Objects.requireNonNull(events, "Events are required"));
     }
 
     public boolean canNavigateTo(Page page) {
@@ -54,8 +58,11 @@ public class HomeController {
         if (canNavigateTo(page)) sceneManager.showPage(page);
     }
 
-    private List<Event> publishedEvents() {
-        return events.stream().filter(event -> event.getStatus() == EventStatus.PUBLISHED)
+    private List<Event> publishedUpcomingEvents() {
+        LocalDateTime now = LocalDateTime.now();
+        return events.stream()
+                .filter(event -> event.getStatus() == EventStatus.PUBLISHED)
+                .filter(event -> event.getStartDateTime().isAfter(now))
                 .sorted(Comparator.comparing(Event::getStartDateTime)).toList();
     }
 }

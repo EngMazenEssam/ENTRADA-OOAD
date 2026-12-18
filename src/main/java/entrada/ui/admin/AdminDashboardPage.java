@@ -73,6 +73,7 @@ public class AdminDashboardPage {
     private VBox userRoleChart(DashboardService.SystemStatistics statistics) {
         PieChart chart = new PieChart();
         chart.setTitle("Registered Users by Role");
+        chart.setAnimated(false);
         chart.setPrefHeight(300);
         for (Map.Entry<Role, Integer> entry : statistics.usersByRole().entrySet()) {
             chart.getData().add(new PieChart.Data(entry.getKey().name(), entry.getValue()));

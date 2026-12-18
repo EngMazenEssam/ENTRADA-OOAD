@@ -124,6 +124,7 @@ public class PreviewLauncher extends Application {
 
             Booking upcomingBooking = confirmedBooking(attendee, upcoming, 1);
             Booking pastBooking = confirmedBooking(attendee, past, 1);
+            pastBooking.getTickets().getFirst().markUsed();
             Booking otherBooking = confirmedBooking(secondAttendee, festival, 1);
             Payment completedPayment = new Payment(pastBooking, pastBooking.getTotalAmount(), entrada.enums.PaymentMethod.CARD);
             completedPayment.complete();

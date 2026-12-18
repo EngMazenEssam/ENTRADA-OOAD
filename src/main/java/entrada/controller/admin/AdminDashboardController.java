@@ -15,10 +15,10 @@ import java.util.Objects;
 public class AdminDashboardController {
     private final UserSession userSession;
     private final DashboardService dashboardService;
-    private final List<User> users;
-    private final List<Event> events;
-    private final List<Venue> venues;
-    private final List<Booking> bookings;
+    private List<User> users;
+    private List<Event> events;
+    private List<Venue> venues;
+    private List<Booking> bookings;
 
     public AdminDashboardController(UserSession userSession, DashboardService dashboardService, Collection<User> users,
                                     Collection<Event> events, Collection<Venue> venues, Collection<Booking> bookings) {
@@ -28,6 +28,15 @@ public class AdminDashboardController {
         this.events = List.copyOf(events);
         this.venues = List.copyOf(venues);
         this.bookings = List.copyOf(bookings);
+    }
+
+    /** Replaces dashboard data after shared repositories load fresh JSON data. */
+    public void updateData(Collection<User> users, Collection<Event> events, Collection<Venue> venues,
+                           Collection<Booking> bookings) {
+        this.users = List.copyOf(Objects.requireNonNull(users, "Users are required"));
+        this.events = List.copyOf(Objects.requireNonNull(events, "Events are required"));
+        this.venues = List.copyOf(Objects.requireNonNull(venues, "Venues are required"));
+        this.bookings = List.copyOf(Objects.requireNonNull(bookings, "Bookings are required"));
     }
 
     public boolean isAdministratorSession() {

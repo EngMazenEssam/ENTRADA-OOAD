@@ -13,7 +13,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
@@ -61,7 +61,8 @@ public class HomePage {
         if (events.isEmpty()) {
             section.getChildren().add(new Label("No events are available yet."));
         } else {
-            HBox cards = new HBox(12);
+            FlowPane cards = new FlowPane(12, 12);
+            cards.setPrefWrapLength(900);
             for (Event event : events) cards.getChildren().add(eventCard(event));
             section.getChildren().add(cards);
         }
@@ -70,7 +71,8 @@ public class HomePage {
 
     private VBox categorySection() {
         VBox section = whiteSection(heading("Event Categories"));
-        HBox categories = new HBox(10);
+        FlowPane categories = new FlowPane(10, 10);
+        categories.setPrefWrapLength(900);
         for (entrada.enums.EventCategory category : entrada.enums.EventCategory.values()) {
             Label label = new Label(category.name().replace('_', ' '));
             label.setStyle("-fx-background-color: #e8e8e8; -fx-padding: 8 12 8 12;");
@@ -93,12 +95,12 @@ public class HomePage {
                 new Label("Date: " + event.getStartDateTime().format(DATE_FORMAT)),
                 new Label("Venue: " + event.getVenue().getName()),
                 new Label("Status: " + event.getStatus()),
-                new Label("From: " + formatPrice(startingPrice(event))));
+                new Label("From: " + priceText(event)));
 
         Button details = new Button("View Details");
-        boolean detailsAvailable = controller.canNavigateTo(Page.EVENT_DETAILS);
-        details.setDisable(!detailsAvailable);
-        details.setOnAction(action -> controller.navigateTo(Page.EVENT_DETAILS));
+        details.setDisable(true);
+        details.setTooltip(new javafx.scene.control.Tooltip(
+                "Event details navigation will be enabled when selected-event navigation is available."));
         card.getChildren().add(details);
 
         if (controller.canNavigateTo(Page.EXPLORE_EVENTS)) {
@@ -109,8 +111,9 @@ public class HomePage {
         return card;
     }
 
-    private BigDecimal startingPrice(Event event) {
-        return event.getTicketTiers().stream().map(TicketTier::getPrice).min(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+    private String priceText(Event event) {
+        return event.getTicketTiers().stream().map(TicketTier::getPrice).min(BigDecimal::compareTo)
+                .map(this::formatPrice).orElse("Price unavailable");
     }
 
     private String formatPrice(BigDecimal price) {
