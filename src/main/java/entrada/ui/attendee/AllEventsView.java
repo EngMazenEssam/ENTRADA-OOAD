@@ -86,7 +86,10 @@ public class AllEventsView {
         resetBtn.setOnMouseExited(e -> resetBtn.setStyle(GHOST_BTN));
 
         HBox row1 = new HBox(8, searchField, locationField, categoryBox, priceBox);
-        HBox row2 = new HBox(8, fromDate, toDate, filterBtn, resetBtn);
+        Button profile = new Button("Profile");
+        profile.setStyle(GHOST_BTN);
+        profile.setOnAction(e -> controller.openProfile());
+        HBox row2 = new HBox(8, fromDate, toDate, filterBtn, resetBtn, profile);
         row1.setAlignment(Pos.CENTER_LEFT);
         row2.setAlignment(Pos.CENTER_LEFT);
         VBox topBox = new VBox(10, title, countLabel, row1, row2);

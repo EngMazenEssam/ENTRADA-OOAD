@@ -48,6 +48,10 @@ public class EventController {
         return eventService.getStartingPrice(event);
     }
 
+    public void openProfile() {
+        sceneManager.showPage(Page.PROFILE);
+    }
+
     // Navigate from All Events -> Event Details
     public void openEventDetails(UUID eventId) {
         this.selectedEventId = eventId;

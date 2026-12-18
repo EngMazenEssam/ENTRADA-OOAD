@@ -2,6 +2,7 @@ package entrada.ui.attendee;
 
 import entrada.controller.attendee.ProfileController;
 import entrada.model.user.User;
+import entrada.navigation.Page;
 import entrada.navigation.SceneManager;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -24,7 +25,9 @@ public class ProfilePage extends ScrollPane {
         if (user == null) {
             content.getChildren().add(new Label("Sign in as an attendee to view your profile."));
         } else {
-            content.getChildren().addAll(personalInformation(user), changePassword());
+            Button explore = new Button("Explore Events");
+            explore.setOnAction(event -> scenes.showPage(Page.EXPLORE_EVENTS));
+            content.getChildren().addAll(personalInformation(user), changePassword(), explore);
         }
         content.getChildren().add(logout);
         setFitToWidth(true);
