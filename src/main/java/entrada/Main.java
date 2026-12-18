@@ -1,11 +1,14 @@
 package entrada;
 
 import entrada.controller.attendee.EventController;
+import entrada.controller.booking.CheckoutController;
+import entrada.controller.organizer.CreateEventController;
 import entrada.database.JsonStorage;
 import entrada.navigation.Page;
 import entrada.navigation.SceneManager;
 import entrada.repository.EventRepository;
 import entrada.repository.UserRepository;
+import entrada.service.CheckoutService;
 import entrada.service.EventService;
 import entrada.session.UserSession;
 import entrada.ui.attendee.AllEventsView;
@@ -13,6 +16,8 @@ import entrada.ui.attendee.EventDetailsView;
 import entrada.ui.attendee.ProfilePage;
 import entrada.ui.auth.LoginPage;
 import entrada.ui.auth.RegisterPage;
+import entrada.ui.booking.CheckoutPage;
+import entrada.ui.organizer.CreateEventPage;
 import javafx.application.Application;
 import javafx.stage.Stage;
 
@@ -29,7 +34,9 @@ public class Main extends Application {
 
         UserSession session = new UserSession();
         SceneManager sceneManager = new SceneManager(stage, session);
-        EventService eventService = new EventService(new EventRepository());
+        EventRepository repository = new EventRepository();
+        EventService eventService = new EventService(repository);
+        new CheckoutService(repository).releaseExpired();
         EventController eventController = new EventController(eventService, sceneManager, session);
 
         sceneManager.registerPage(Page.LOGIN, () -> new LoginPage(sceneManager));
@@ -37,6 +44,10 @@ public class Main extends Application {
         sceneManager.registerPage(Page.PROFILE, () -> new ProfilePage(sceneManager));
         sceneManager.registerPage(Page.EXPLORE_EVENTS, () -> new AllEventsView(eventController).getView());
         sceneManager.registerPage(Page.EVENT_DETAILS, () -> new EventDetailsView(eventController).getView());
+        sceneManager.registerPage(Page.CREATE_EVENT, () ->
+                new CreateEventPage(new CreateEventController(sceneManager, eventService)));
+        sceneManager.registerPage(Page.CHECKOUT, () ->
+                new CheckoutPage(new CheckoutController(sceneManager, eventController, new CheckoutService(repository))));
         sceneManager.showPage(Page.LOGIN);
     }
 

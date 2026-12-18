@@ -2,13 +2,18 @@ package entrada.service;
 
 import entrada.enums.EventCategory;
 import entrada.enums.EventStatus;
-import entrada.repository.EventRepository;
+import entrada.model.event.Event;
 import entrada.repository.EventRepository.EventData;
 import entrada.repository.EventRepository.TierData;
+import entrada.repository.EventRepository;
 import entrada.repository.IEventRepository;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -145,8 +150,18 @@ class EventServiceTest {
     }
 
     @Test
-    void jsonRepositoryLoadsPublishedEventsAndMapsVenueCapacity() {
-        List<EventData> events = new EventRepository().findPublishedEvents();
+    void jsonRepositoryLoadsPublishedEventsAndMapsVenueCapacity(@TempDir Path dir)
+            throws IOException {
+        var file = dir.resolve("events.json");
+        Files.writeString(file, """
+                [
+                  {"id":"33333333-3333-3333-3333-333333333331","title":"Java OOP & JavaFX Workshop",
+                   "status":"PUBLISHED","venue":{"name":"Zewail City Hall A","capacity":200},
+                   "ticketTiers":[{"price":0,"totalQuantity":100,"availableQuantity":65}]},
+                  {"status":"PUBLISHED"}, {"status":"PUBLISHED"}, {"status":"DRAFT"}
+                ]
+                """);
+        List<EventData> events = new EventRepository(file).findPublishedEvents();
 
         assertEquals(3, events.size());
         EventData first = events.get(0);
@@ -181,6 +196,10 @@ class EventServiceTest {
     }
 
     private static final class StubRepository implements IEventRepository {
+        @Override
+        public void insert(Event event) {
+            throw new UnsupportedOperationException();
+        }
         private final List<EventData> events = new ArrayList<>();
         private final Set<SavedKey> saved = new LinkedHashSet<>();
 

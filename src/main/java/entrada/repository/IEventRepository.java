@@ -1,11 +1,14 @@
 package entrada.repository;
 
+import entrada.model.event.Event;
 import entrada.repository.EventRepository.EventData;
 
 import java.util.List;
 import java.util.UUID;
 
 public interface IEventRepository {
+
+    void insert(Event event);
 
     List<EventData> findPublishedEvents();
 

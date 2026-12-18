@@ -1,11 +1,17 @@
 package entrada.service;
 
+import entrada.enums.AccountStatus;
 import entrada.enums.EventCategory;
+import entrada.model.event.Event;
+import entrada.model.event.TicketTier;
+import entrada.model.event.Venue;
+import entrada.model.user.EventOrganizer;
 import entrada.repository.EventRepository.EventData;
 import entrada.repository.IEventRepository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -15,6 +21,30 @@ public class EventService {
 
     public EventService(IEventRepository eventRepository) {
         this.eventRepository = eventRepository;
+    }
+
+    public Event publish(EventOrganizer organizer, String title, String description, EventCategory category,
+                         Venue venue, LocalDateTime start, LocalDateTime end, List<TicketTier> tiers) {
+        if (organizer == null || organizer.getAccountStatus() != AccountStatus.ACTIVE)
+            throw new IllegalArgumentException("Sign in as an active organizer.");
+        if (category == null || venue == null || start == null || end == null)
+            throw new IllegalArgumentException("Choose a category, venue and both dates.");
+        if (!start.isAfter(LocalDateTime.now()))
+            throw new IllegalArgumentException("Choose a future start time.");
+        if (tiers == null || tiers.isEmpty())
+            throw new IllegalArgumentException("Add at least one ticket tier.");
+
+        Event event = new Event(title, description, category, start, end, organizer, venue);
+        long quantity = 0;
+        for (TicketTier tier : tiers) {
+            quantity += tier.getTotalQuantity();
+            if (quantity > venue.getCapacity())
+                throw new IllegalArgumentException("Ticket quantities exceed venue capacity.");
+            event.addTicketTier(tier);
+        }
+        event.publish();
+        eventRepository.insert(event);
+        return event;
     }
 
     public List<EventData> getPublishedEvents() {

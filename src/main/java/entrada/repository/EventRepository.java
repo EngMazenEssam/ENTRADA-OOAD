@@ -2,32 +2,251 @@ package entrada.repository;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.JsonSerializationContext;
 import com.google.gson.JsonSerializer;
 import com.google.gson.reflect.TypeToken;
+import entrada.database.JsonStorage;
+import entrada.enums.BookingStatus;
 import entrada.enums.EventCategory;
 import entrada.enums.EventStatus;
+import entrada.enums.PaymentStatus;
+import entrada.model.booking.Booking;
+import entrada.model.booking.Payment;
+import entrada.model.booking.Ticket;
+import entrada.model.event.Event;
+import entrada.model.event.TicketTier;
+import entrada.model.event.Venue;
 
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.math.BigDecimal;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.function.Consumer;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+
+import static java.nio.file.StandardOpenOption.CREATE;
+import static java.nio.file.StandardOpenOption.WRITE;
 
 public class EventRepository implements IEventRepository {
 
     private static final Path EVENTS_FILE = Path.of("src/main/resources/data/events.json");
     private static final Path SAVED_EVENTS_FILE = Path.of("src/main/resources/data/saved_events.json");
+
+    private final Path eventsFile;
+    private final Path lockFile;
+    private final JsonStorage storage;
+
+    public EventRepository() {
+        this(EVENTS_FILE, Path.of("data", "events.lock"));
+    }
+
+    public EventRepository(Path file) {
+        this(file, file.resolveSibling("events.lock"));
+    }
+
+    private EventRepository(Path file, Path lockFile) {
+        this.eventsFile = file;
+        this.lockFile = lockFile;
+        this.storage = new JsonStorage(file);
+    }
+
+    // Keep inventory and its bookings in the same atomic file replacement.
+    private void update(Consumer<JsonArray> change) {
+        synchronized (EventRepository.class) {
+            try {
+                Files.createDirectories(lockFile.toAbsolutePath().getParent());
+                try (FileChannel channel = FileChannel.open(lockFile, CREATE, WRITE);
+                     FileLock lock = channel.lock()) {
+                    JsonArray rows = storage.read();
+                    JsonArray original = rows.deepCopy();
+                    change.accept(rows);
+                    if (!rows.equals(original)) storage.write(rows);
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException("Could not save event data. Please retry.", e);
+            }
+        }
+    }
+
+    @Override
+    public void insert(Event event) {
+        update(rows -> insert(rows, event));
+    }
+
+    private void insert(JsonArray rows, Event event) {
+        Venue venue = event.getVenue();
+        for (JsonElement element : rows) {
+            EventData other = toEventData(gson.fromJson(element, EventJson.class));
+            if (other.getStatus() == EventStatus.CANCELLED) continue;
+            if (venue.getName().equalsIgnoreCase(other.getVenueName().trim())
+                    && venue.getAddress().equalsIgnoreCase(other.getVenueAddress().trim())
+                    && event.getStartDateTime().isBefore(other.getEndDateTime())
+                    && event.getEndDateTime().isAfter(other.getStartDateTime())) {
+                throw new IllegalArgumentException("This venue is already booked at that time.");
+            }
+        }
+        JsonObject row = new JsonObject();
+        row.addProperty("id", event.getId().toString());
+        row.addProperty("title", event.getTitle());
+        row.addProperty("description", event.getDescription());
+        row.addProperty("category", event.getCategory().name());
+        row.addProperty("startDateTime", event.getStartDateTime().toString());
+        row.addProperty("endDateTime", event.getEndDateTime().toString());
+        row.addProperty("organizerId", event.getOrganizer().getId().toString());
+        row.addProperty("organizerName", event.getOrganizer().getOrganizationName());
+        row.addProperty("status", event.getStatus().name());
+        row.addProperty("createdAt", event.getCreatedAt().toString());
+        row.add("venue", gson.toJsonTree(venue));
+        row.add("ticketTiers", gson.toJsonTree(event.getTicketTiers()));
+        rows.add(row);
+    }
+
+    private JsonObject findRow(JsonArray rows, UUID id) {
+        for (JsonElement element : rows) {
+            JsonObject row = element.getAsJsonObject();
+            if (row.get("id").getAsString().equals(id.toString())) return row;
+        }
+        throw new IllegalStateException("The selected record is no longer available.");
+    }
+
+    public Event loadForBooking(UUID eventId) {
+        try {
+            // Only event and tier fields are needed here. Organizer accounts stay in users.json.
+            return gson.fromJson(findRow(storage.read(), eventId), Event.class);
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not read event data.", e);
+        }
+    }
+
+    private JsonArray bookings(JsonObject event) {
+        if (!event.has("bookings")) event.add("bookings", new JsonArray());
+        return event.getAsJsonArray("bookings");
+    }
+
+    public void reserve(Booking booking, TicketTier tier, Instant deadline) {
+        update(rows -> reserve(rows, booking, tier, deadline));
+    }
+
+    private void reserve(JsonArray rows, Booking booking, TicketTier tier, Instant deadline) {
+        JsonObject event = findRow(rows, booking.getEvent().getId());
+        JsonObject stock = findRow(event.getAsJsonArray("ticketTiers"), tier.getId());
+        JsonArray orders = bookings(event);
+        for (JsonElement element : orders) {
+            JsonObject order = element.getAsJsonObject();
+            if (pending(order) && order.get("attendeeId").getAsString().equals(booking.getAttendee().getId().toString())
+                    && order.get("tierId").getAsString().equals(tier.getId().toString())) {
+                throw new IllegalStateException("You already have a reservation for this tier.");
+            }
+        }
+        if (!"PUBLISHED".equals(event.get("status").getAsString())
+                || stock.get("price").getAsBigDecimal().compareTo(tier.getPrice()) != 0
+                || stock.get("availableQuantity").getAsInt() != tier.getAvailableQuantity() + booking.getTickets().size()) {
+            throw new IllegalStateException("Availability changed. Reopen the event and try again.");
+        }
+        stock.addProperty("availableQuantity", tier.getAvailableQuantity());
+        JsonObject order = new JsonObject();
+        order.addProperty("id", booking.getId().toString());
+        order.addProperty("attendeeId", booking.getAttendee().getId().toString());
+        order.addProperty("tierId", tier.getId().toString());
+        order.addProperty("createdAt", booking.getCreatedAt().toString());
+        order.addProperty("expiresAt", deadline.toString());
+        order.addProperty("total", booking.getTotalAmount());
+        order.addProperty("status", booking.getStatus().name());
+        JsonArray tickets = new JsonArray();
+        for (Ticket ticket : booking.getTickets()) {
+            JsonObject item = new JsonObject();
+            item.addProperty("id", ticket.getId().toString());
+            item.addProperty("issuedAt", ticket.getIssuedAt().toString());
+            item.addProperty("status", ticket.getStatus().name());
+            tickets.add(item);
+        }
+        order.add("tickets", tickets);
+        orders.add(order);
+    }
+
+    private boolean pending(JsonObject order) {
+        return "PENDING".equals(order.get("status").getAsString());
+    }
+
+    private void release(JsonObject event, JsonObject order, BookingStatus status) {
+        UUID tierId = UUID.fromString(order.get("tierId").getAsString());
+        JsonObject stock = findRow(event.getAsJsonArray("ticketTiers"), tierId);
+        TicketTier tier = gson.fromJson(stock, TicketTier.class);
+        tier.release(order.getAsJsonArray("tickets").size());
+        stock.addProperty("availableQuantity", tier.getAvailableQuantity());
+        order.addProperty("status", status.name());
+        for (JsonElement ticket : order.getAsJsonArray("tickets")) {
+            ticket.getAsJsonObject().addProperty("status", "CANCELLED");
+        }
+    }
+
+    public void expireReservations(Instant now) {
+        update(rows -> expireReservations(rows, now));
+    }
+
+    private void expireReservations(JsonArray rows, Instant now) {
+        for (JsonElement element : rows) {
+            JsonObject event = element.getAsJsonObject();
+            if (!event.has("bookings")) continue;
+            for (JsonElement item : bookings(event)) {
+                JsonObject order = item.getAsJsonObject();
+                if (pending(order) && !now.isBefore(Instant.parse(order.get("expiresAt").getAsString()))) {
+                    release(event, order, BookingStatus.EXPIRED);
+                }
+            }
+        }
+    }
+
+    public void finish(Booking booking, BookingStatus status, Payment payment, Instant now) {
+        update(rows -> finish(rows, booking, status, payment, now));
+    }
+
+    private void finish(JsonArray rows, Booking booking, BookingStatus status, Payment payment, Instant now) {
+        JsonObject event = findRow(rows, booking.getEvent().getId());
+        JsonObject order = findRow(bookings(event), booking.getId());
+        if (!pending(order)) throw new IllegalStateException("Reservation already closed.");
+        if (status == BookingStatus.CONFIRMED) {
+            if (order.get("total").getAsBigDecimal().signum() > 0
+                    && (payment == null || payment.getStatus() != PaymentStatus.COMPLETED
+                    || payment.getAmount().compareTo(order.get("total").getAsBigDecimal()) != 0)) {
+                throw new IllegalStateException("Payment has not completed.");
+            }
+            if (!"PUBLISHED".equals(event.get("status").getAsString())
+                    || !now.isBefore(Instant.parse(order.get("expiresAt").getAsString()))) {
+                throw new IllegalStateException("This reservation is no longer valid.");
+            }
+            order.addProperty("status", "CONFIRMED");
+        } else {
+            release(event, order, status);
+        }
+        if (payment != null) {
+            JsonObject receipt = new JsonObject();
+            receipt.addProperty("id", payment.getId().toString());
+            receipt.addProperty("amount", payment.getAmount());
+            receipt.addProperty("method", payment.getPaymentMethod().name());
+            receipt.addProperty("status", payment.getStatus().name());
+            receipt.addProperty("createdAt", payment.getCreatedAt().toString());
+            if (payment.getCompletedAt() != null) {
+                receipt.addProperty("completedAt", payment.getCompletedAt().toString());
+            }
+            order.add("payment", receipt);
+        }
+    }
 
     private final Gson gson = new GsonBuilder()
             .setPrettyPrinting()
@@ -36,8 +255,9 @@ public class EventRepository implements IEventRepository {
 
     @Override
     public List<EventData> findPublishedEvents() {
+        expireReservations(Instant.now());
         List<EventData> published = new ArrayList<>();
-        for (EventJson record : readList(EVENTS_FILE, EventJson.class)) {
+        for (EventJson record : readList(eventsFile, EventJson.class)) {
             if (record.status == EventStatus.PUBLISHED) {
                 published.add(toEventData(record));
             }
@@ -47,10 +267,11 @@ public class EventRepository implements IEventRepository {
 
     @Override
     public EventData findById(UUID eventId) {
+        expireReservations(Instant.now());
         if (eventId == null) {
             return null;
         }
-        for (EventJson record : readList(EVENTS_FILE, EventJson.class)) {
+        for (EventJson record : readList(eventsFile, EventJson.class)) {
             if (eventId.equals(record.id)) {
                 return toEventData(record);
             }
