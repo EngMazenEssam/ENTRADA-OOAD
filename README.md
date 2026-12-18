@@ -7,14 +7,14 @@ ENTRADA is an Event Management System developed by a three-member team for a uni
 - Java 21
 - Maven
 - JavaFX 21
-- SQLite JDBC
+- Gson
 - JUnit 5
 
 ## Folder structure
 
 ```text
 src/main/java/entrada/   Application source code, organized by layer and feature
-src/main/resources/      Images and database resources
+src/main/resources/      Images and application resources
 src/test/java/entrada/   Automated tests
 docs/diagrams/           Class, sequence, and state diagrams
 ```

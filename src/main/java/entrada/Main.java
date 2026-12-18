@@ -1,6 +1,5 @@
 package entrada;
 
-import entrada.database.DatabaseInitializer;
 import entrada.navigation.Page;
 import entrada.navigation.SceneManager;
 import entrada.session.UserSession;
@@ -21,7 +20,6 @@ public class Main extends Application {
     }
 
     public static void main(String[] args) {
-        DatabaseInitializer.initialize();
         launch(args);
     }
 }
