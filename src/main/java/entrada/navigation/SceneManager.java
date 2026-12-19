@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 
-/** Navigates registered pages by replacing the root of one primary-stage scene. */
 public class SceneManager {
     private final Stage primaryStage;
     private final UserSession userSession;

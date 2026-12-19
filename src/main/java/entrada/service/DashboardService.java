@@ -42,7 +42,6 @@ public class DashboardService {
     private static final Path SAVED_EVENTS_FILE = Path.of("src/main/resources/data/saved_events.json");
     private static final Path USERS_FILE = Path.of("data/users.json");
 
-    /** Reads the existing JSON records without changing their schema or contents. */
     public AttendeeStatistics getAttendeeStatistics(java.util.UUID attendeeId, LocalDateTime now) {
         int upcoming = 0;
         BigDecimal spending = BigDecimal.ZERO;

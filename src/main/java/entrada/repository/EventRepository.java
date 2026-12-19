@@ -72,7 +72,6 @@ public class EventRepository implements IEventRepository {
         this.storage = new JsonStorage(file);
     }
 
-    // Keep inventory and its bookings in the same atomic file replacement.
     private void update(Consumer<JsonArray> change) {
         synchronized (EventRepository.class) {
             try {
@@ -813,7 +812,6 @@ public class EventRepository implements IEventRepository {
         }
     }
 
-    // Internal classes matching the nested JSON structure in events.json & saved_events.json
     private static class EventJson {
         UUID id;
         String title;
