@@ -4,6 +4,7 @@ import entrada.enums.Role;
 
 import java.util.Set;
 
+/** Identifiers for application pages and the roles permitted to open them. */
 public enum Page {
     LOGIN(),
     REGISTER(),

@@ -1,68 +1,48 @@
 package entrada.controller.home;
 
-import entrada.enums.EventStatus;
-import entrada.model.event.Event;
+import entrada.controller.attendee.EventController;
 import entrada.navigation.Page;
 import entrada.navigation.SceneManager;
+import entrada.repository.EventRepository.EventData;
+import entrada.service.EventService;
 import entrada.session.UserSession;
 
 import java.time.LocalDateTime;
 import java.util.Comparator;
-import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
+/** Controller for the shared, authenticated home page. */
 public class HomeController {
     private final SceneManager sceneManager;
     private final UserSession userSession;
-    private List<Event> events;
+    private final EventService eventService;
+    private final EventController eventController;
 
-    public HomeController(SceneManager sceneManager, UserSession userSession, List<Event> events) {
+    public HomeController(SceneManager sceneManager, UserSession userSession,
+                          EventService eventService, EventController eventController) {
         this.sceneManager = Objects.requireNonNull(sceneManager, "Scene manager is required");
         this.userSession = Objects.requireNonNull(userSession, "User session is required");
-        this.events = List.copyOf(Objects.requireNonNull(events, "Events are required"));
+        this.eventService = Objects.requireNonNull(eventService, "Event service is required");
+        this.eventController = Objects.requireNonNull(eventController, "Event controller is required");
     }
-
     public String getWelcomeName() {
         return userSession.isAuthenticated() ? userSession.getCurrentUser().getFullName() : "Guest";
     }
-
-    public List<Event> getFeaturedEvents() {
-        return publishedUpcomingEvents().stream().limit(3).toList();
+    public List<EventData> getFeaturedEvents() { return publishedUpcomingEvents().stream().limit(3).toList(); }
+    public List<EventData> getUpcomingEvents() { return publishedUpcomingEvents().stream().limit(6).toList(); }
+    public boolean canNavigateTo(Page page) { return sceneManager.isPageRegistered(page) && sceneManager.canNavigateTo(page); }
+    public SceneManager getSceneManager() { return sceneManager; }
+    public UserSession getUserSession() { return userSession; }
+    public void navigateTo(Page page) { if (canNavigateTo(page)) sceneManager.showPage(page); }
+    public void openEventDetails(UUID eventId) {
+        if (eventId != null && canNavigateTo(Page.EVENT_DETAILS)) eventController.openEventDetails(eventId);
     }
-
-    public List<Event> getUpcomingEvents() {
-        return publishedUpcomingEvents().stream()
-                .limit(6)
-                .toList();
-    }
-
-    /** Replaces the page data after shared repositories load fresh JSON data. */
-    public void updateEvents(Collection<Event> events) {
-        this.events = List.copyOf(Objects.requireNonNull(events, "Events are required"));
-    }
-
-    public boolean canNavigateTo(Page page) {
-        return sceneManager.isPageRegistered(page) && sceneManager.canNavigateTo(page);
-    }
-
-    public SceneManager getSceneManager() {
-        return sceneManager;
-    }
-
-    public UserSession getUserSession() {
-        return userSession;
-    }
-
-    public void navigateTo(Page page) {
-        if (canNavigateTo(page)) sceneManager.showPage(page);
-    }
-
-    private List<Event> publishedUpcomingEvents() {
+    private List<EventData> publishedUpcomingEvents() {
         LocalDateTime now = LocalDateTime.now();
-        return events.stream()
-                .filter(event -> event.getStatus() == EventStatus.PUBLISHED)
-                .filter(event -> event.getStartDateTime().isAfter(now))
-                .sorted(Comparator.comparing(Event::getStartDateTime)).toList();
+        return eventService.getPublishedEvents().stream()
+                .filter(event -> event.getStartDateTime() != null && event.getStartDateTime().isAfter(now))
+                .sorted(Comparator.comparing(EventData::getStartDateTime)).toList();
     }
 }

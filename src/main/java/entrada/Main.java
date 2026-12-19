@@ -1,48 +1,76 @@
 package entrada;
 
-import entrada.controller.admin.AdminDashboardController;
+import entrada.controller.attendee.EventController;
 import entrada.controller.attendee.AttendeeDashboardController;
+import entrada.controller.admin.AdminDashboardController;
+import entrada.controller.booking.CheckoutController;
 import entrada.controller.home.HomeController;
+import entrada.controller.organizer.CreateEventController;
+import entrada.database.JsonStorage;
 import entrada.navigation.Page;
 import entrada.navigation.SceneManager;
+import entrada.repository.EventRepository;
+import entrada.repository.UserRepository;
+import entrada.service.CheckoutService;
+import entrada.service.EventService;
 import entrada.service.DashboardService;
 import entrada.session.UserSession;
-import entrada.ui.admin.AdminDashboardPage;
+import entrada.ui.attendee.AllEventsView;
+import entrada.ui.attendee.EventDetailsView;
+import entrada.ui.attendee.ProfilePage;
 import entrada.ui.attendee.AttendeeDashboardPage;
+import entrada.ui.admin.AdminDashboardPage;
+import entrada.ui.auth.LoginPage;
+import entrada.ui.auth.RegisterPage;
+import entrada.ui.booking.CheckoutPage;
+import entrada.ui.organizer.CreateEventPage;
 import entrada.ui.home.HomePage;
 import javafx.application.Application;
-import javafx.scene.control.Label;
-import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
-import java.util.List;
+import java.io.IOException;
 
 public class Main extends Application {
 
     @Override
     public void start(Stage stage) {
         stage.setTitle("ENTRADA");
-        UserSession userSession = new UserSession();
-        SceneManager sceneManager = new SceneManager(stage, userSession);
+        stage.setMinWidth(360);
+        stage.setWidth(1100);
+        stage.setHeight(740);
 
-        HomeController homeController = new HomeController(sceneManager, userSession, List.of());
+        UserSession session = new UserSession();
+        SceneManager sceneManager = new SceneManager(stage, session);
+        EventRepository repository = new EventRepository();
+        EventService eventService = new EventService(repository);
+        new CheckoutService(repository).releaseExpired();
+        EventController eventController = new EventController(eventService, sceneManager, session);
         DashboardService dashboardService = new DashboardService();
+        HomeController homeController = new HomeController(sceneManager, session, eventService, eventController);
         AttendeeDashboardController attendeeDashboardController = new AttendeeDashboardController(
-                userSession, dashboardService, List.of(), List.of(), List.of());
+                session, dashboardService, java.util.List.of(), java.util.List.of(), java.util.List.of());
         AdminDashboardController adminDashboardController = new AdminDashboardController(
-                userSession, dashboardService, List.of(), List.of(), List.of(), List.of());
+                session, dashboardService, java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of());
 
-        sceneManager.registerPage(Page.LOGIN,
-                () -> new StackPane(new Label("ENTRADA is ready to grow.")));
+        sceneManager.registerPage(Page.LOGIN, () -> new LoginPage(sceneManager));
+        sceneManager.registerPage(Page.REGISTER, () -> new RegisterPage(sceneManager));
         sceneManager.registerPage(Page.HOME, () -> new HomePage(homeController).getView());
-        sceneManager.registerPage(Page.ATTENDEE_DASHBOARD,
-                () -> new AttendeeDashboardPage(sceneManager, userSession, attendeeDashboardController).getView());
-        sceneManager.registerPage(Page.ADMIN_DASHBOARD,
-                () -> new AdminDashboardPage(sceneManager, userSession, adminDashboardController).getView());
+        sceneManager.registerPage(Page.ATTENDEE_DASHBOARD, () ->
+                new AttendeeDashboardPage(sceneManager, session, attendeeDashboardController).getView());
+        sceneManager.registerPage(Page.ADMIN_DASHBOARD, () ->
+                new AdminDashboardPage(sceneManager, session, adminDashboardController).getView());
+        sceneManager.registerPage(Page.PROFILE, () -> new ProfilePage(sceneManager));
+        sceneManager.registerPage(Page.EXPLORE_EVENTS, () -> new AllEventsView(eventController).getView());
+        sceneManager.registerPage(Page.EVENT_DETAILS, () -> new EventDetailsView(eventController).getView());
+        sceneManager.registerPage(Page.CREATE_EVENT, () ->
+                new CreateEventPage(new CreateEventController(sceneManager, eventService)));
+        sceneManager.registerPage(Page.CHECKOUT, () ->
+                new CheckoutPage(new CheckoutController(sceneManager, eventController, new CheckoutService(repository))));
         sceneManager.showPage(Page.LOGIN);
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException {
+        new JsonStorage(UserRepository.USERS_FILE).initialize();
         launch(args);
     }
 }

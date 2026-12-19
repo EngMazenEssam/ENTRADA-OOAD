@@ -46,6 +46,9 @@ public class AdminDashboardController {
 
     public DashboardService.SystemStatistics getStatistics() {
         if (!isAdministratorSession()) throw new IllegalStateException("An administrator session is required");
-        return dashboardService.getSystemStatistics(users, events, venues, bookings);
+        DashboardService.JsonSystemStatistics statistics = dashboardService.getSystemStatisticsFromStorage();
+        return new DashboardService.SystemStatistics(statistics.totalUsers(), statistics.totalAttendees(),
+                statistics.totalOrganizers(), statistics.totalEvents(), statistics.registeredVenues(),
+                statistics.totalBookings(), statistics.usersByRole(), statistics.eventsByStatus());
     }
 }

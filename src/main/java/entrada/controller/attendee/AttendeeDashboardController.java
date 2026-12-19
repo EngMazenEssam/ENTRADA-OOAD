@@ -45,27 +45,31 @@ public class AttendeeDashboardController {
     }
 
     public int getUpcomingBookingCount() {
-        return dashboardService.countUpcomingBookings(currentAttendee(), bookings, LocalDateTime.now());
+        return statistics().upcomingBookings();
     }
 
     public int getSavedEventCount() {
-        return dashboardService.countSavedEvents(currentAttendee(), savedEvents);
+        return statistics().savedEvents();
     }
 
     public BigDecimal getTotalSpending() {
-        return dashboardService.calculateTotalSpending(currentAttendee(), payments);
+        return statistics().totalSpending();
     }
 
     public Map<Month, Integer> getMonthlyAttendance() {
-        return dashboardService.getMonthlyAttendance(currentAttendee(), bookings, LocalDateTime.now());
+        return statistics().monthlyAttendance();
     }
 
     public Map<entrada.enums.EventCategory, Integer> getSavedEventsByCategory() {
-        return dashboardService.getSavedEventsByCategory(currentAttendee(), savedEvents);
+        return statistics().savedEventsByCategory();
     }
 
     public List<DashboardService.BookingSummary> getUpcomingBookings() {
         return dashboardService.getUpcomingBookings(currentAttendee(), bookings, LocalDateTime.now());
+    }
+
+    private DashboardService.AttendeeStatistics statistics() {
+        return dashboardService.getAttendeeStatistics(currentAttendee().getId(), LocalDateTime.now());
     }
 
     private Attendee currentAttendee() {
