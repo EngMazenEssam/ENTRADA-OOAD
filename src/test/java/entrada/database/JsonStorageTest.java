@@ -8,7 +8,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class DatabaseInitializerTest {
+class JsonStorageTest {
     @Test
     void createsEmptyArrayAndPreservesExistingData(@TempDir Path directory) throws Exception {
         Path file = directory.resolve("data/users.json");
