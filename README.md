@@ -14,7 +14,7 @@ ENTRADA is an Event Management System developed by a three-member team for a uni
 
 ```text
 src/main/java/entrada/   Application source code, organized by layer and feature
-src/main/resources/      Images and stylesheets
+src/main/resources/      Images and application resources
 src/test/java/entrada/   Automated tests
 docs/diagrams/           Class, sequence, and state diagrams
 ```
