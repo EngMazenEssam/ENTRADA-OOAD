@@ -19,6 +19,7 @@ public class EventController {
 
     private UUID selectedEventId;
     private UUID selectedTierId;
+    private Page detailsReturnPage = Page.EXPLORE_EVENTS;
 
     public EventController(EventService eventService, SceneManager sceneManager, UserSession userSession) {
         this.eventService = eventService;
@@ -49,49 +50,60 @@ public class EventController {
     }
 
     public void openProfile() {
-        if (sceneManager.isPageRegistered(Page.PROFILE)
-                && sceneManager.canNavigateTo(Page.PROFILE)) {
-            sceneManager.showPage(Page.PROFILE);
-        }
+        showIfAvailable(Page.PROFILE);
     }
 
-    // Navigate from All Events -> Event Details
+    // Navigate from All Events / Itinerary -> Event Details
     public void openEventDetails(UUID eventId) {
-        if (eventId == null || !sceneManager.isPageRegistered(Page.EVENT_DETAILS)
-                || !sceneManager.canNavigateTo(Page.EVENT_DETAILS)) {
+        openEventDetailsFrom(eventId, Page.EXPLORE_EVENTS);
+    }
+
+    public void openEventDetailsFrom(UUID eventId, Page returnPage) {
+        if (eventId == null || !isPageAvailable(Page.EVENT_DETAILS)) {
             return;
         }
         this.selectedEventId = eventId;
+        this.detailsReturnPage = returnPage == null ? Page.EXPLORE_EVENTS : returnPage;
         sceneManager.showPage(Page.EVENT_DETAILS);
     }
 
     public EventData getSelectedEvent() {
-        if (selectedEventId == null) {
-            return null;
-        }
-        return eventService.getEventById(selectedEventId);
+        return selectedEventId == null ? null : eventService.getEventById(selectedEventId);
     }
 
-    // Navigate from Event Details -> All Events
+    // Navigate from Event Details back to the page that opened it
+    public void goBackFromDetails() {
+        Page target = detailsReturnPage == null ? Page.EXPLORE_EVENTS : detailsReturnPage;
+        showIfAvailable(target);
+    }
+
     public void goBackToAllEvents() {
-        if (sceneManager.isPageRegistered(Page.EXPLORE_EVENTS)
-                && sceneManager.canNavigateTo(Page.EXPLORE_EVENTS)) {
-            sceneManager.showPage(Page.EXPLORE_EVENTS);
-        }
+        goBackFromDetails();
     }
 
     public boolean isEventSaved(UUID eventId) {
-        if (userSession.getCurrentUser() == null) {
-            return false;
-        }
-        return eventService.isEventSaved(userSession.getCurrentUser().getId(), eventId);
+        UUID userId = currentUserId();
+        return userId != null && eventService.isEventSaved(userId, eventId);
     }
 
     public boolean toggleSaveEvent(UUID eventId) {
-        if (userSession.getCurrentUser() == null) {
-            return false;
+        UUID userId = currentUserId();
+        return userId != null && eventService.toggleSaveEvent(userId, eventId);
+    }
+
+    public List<EventData> getSavedEvents() {
+        UUID userId = currentUserId();
+        if (userId == null || !userSession.canAccess(Page.ITINERARY)) {
+            return List.of();
         }
-        return eventService.toggleSaveEvent(userSession.getCurrentUser().getId(), eventId);
+        return eventService.getSavedEvents(userId);
+    }
+
+    public void moveSavedEvent(UUID eventId, int direction) {
+        UUID userId = currentUserId();
+        if (userId != null) {
+            eventService.moveSavedEvent(userId, eventId, direction);
+        }
     }
 
     // Navigate from Event Details -> Checkout (when teammate registers Page.CHECKOUT)
@@ -117,5 +129,19 @@ public class EventController {
 
     public UserSession getUserSession() {
         return userSession;
+    }
+
+    private UUID currentUserId() {
+        return userSession.getCurrentUser() == null ? null : userSession.getCurrentUser().getId();
+    }
+
+    private boolean isPageAvailable(Page page) {
+        return sceneManager.isPageRegistered(page) && sceneManager.canNavigateTo(page);
+    }
+
+    private void showIfAvailable(Page page) {
+        if (isPageAvailable(page)) {
+            sceneManager.showPage(page);
+        }
     }
 }

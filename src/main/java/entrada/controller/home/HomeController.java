@@ -1,6 +1,8 @@
 package entrada.controller.home;
 
 import entrada.controller.attendee.EventController;
+import entrada.enums.Role;
+import entrada.model.user.EventOrganizer;
 import entrada.navigation.Page;
 import entrada.navigation.SceneManager;
 import entrada.repository.EventRepository.EventData;
@@ -30,19 +32,65 @@ public class HomeController {
     public String getWelcomeName() {
         return userSession.isAuthenticated() ? userSession.getCurrentUser().getFullName() : "Guest";
     }
-    public List<EventData> getFeaturedEvents() { return publishedUpcomingEvents().stream().limit(3).toList(); }
-    public List<EventData> getUpcomingEvents() { return publishedUpcomingEvents().stream().limit(6).toList(); }
-    public boolean canNavigateTo(Page page) { return sceneManager.isPageRegistered(page) && sceneManager.canNavigateTo(page); }
-    public SceneManager getSceneManager() { return sceneManager; }
-    public UserSession getUserSession() { return userSession; }
-    public void navigateTo(Page page) { if (canNavigateTo(page)) sceneManager.showPage(page); }
-    public void openEventDetails(UUID eventId) {
-        if (eventId != null && canNavigateTo(Page.EVENT_DETAILS)) eventController.openEventDetails(eventId);
+
+    public boolean isOrganizer() {
+        return userSession.hasRole(Role.EVENT_ORGANIZER);
     }
+
+    public String getHomeHint() {
+        return isOrganizer()
+                ? "Track your events, manage ticket sales, and keep your listings up to date."
+                : "Discover events, build your itinerary, and manage your ENTRADA experience.";
+    }
+
+    public List<EventData> getFeaturedEvents() {
+        return publishedUpcomingEvents().stream().limit(3).toList();
+    }
+
+    public List<EventData> getUpcomingEvents() {
+        return publishedUpcomingEvents().stream().limit(6).toList();
+    }
+
+    public boolean canNavigateTo(Page page) {
+        return sceneManager.isPageRegistered(page) && sceneManager.canNavigateTo(page);
+    }
+
+    public SceneManager getSceneManager() {
+        return sceneManager;
+    }
+
+    public UserSession getUserSession() {
+        return userSession;
+    }
+
+    public void navigateTo(Page page) {
+        if (canNavigateTo(page)) {
+            sceneManager.showPage(page);
+        }
+    }
+
+    public void openEventDetails(UUID eventId) {
+        if (eventId != null && canNavigateTo(Page.EVENT_DETAILS)) {
+            eventController.openEventDetailsFrom(eventId, Page.HOME);
+        }
+    }
+
     private List<EventData> publishedUpcomingEvents() {
         LocalDateTime now = LocalDateTime.now();
+        UUID organizerId = currentOrganizerId();
         return eventService.getPublishedEvents().stream()
-                .filter(event -> event.getStartDateTime() != null && event.getStartDateTime().isAfter(now))
-                .sorted(Comparator.comparing(EventData::getStartDateTime)).toList();
+                .filter(event -> isUpcoming(event, now))
+                .filter(event -> organizerId == null || organizerId.equals(event.getOrganizerId()))
+                .sorted(Comparator.comparing(EventData::getStartDateTime))
+                .toList();
+    }
+
+    private UUID currentOrganizerId() {
+        return userSession.isAuthenticated() && userSession.getCurrentUser() instanceof EventOrganizer organizer
+                ? organizer.getId() : null;
+    }
+
+    private boolean isUpcoming(EventData event, LocalDateTime now) {
+        return event.getStartDateTime() != null && event.getStartDateTime().isAfter(now);
     }
 }

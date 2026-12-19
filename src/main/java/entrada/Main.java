@@ -5,7 +5,10 @@ import entrada.controller.attendee.AttendeeDashboardController;
 import entrada.controller.admin.AdminDashboardController;
 import entrada.controller.booking.CheckoutController;
 import entrada.controller.home.HomeController;
+import entrada.controller.organizer.CheckInController;
 import entrada.controller.organizer.CreateEventController;
+import entrada.controller.organizer.OrganizerDashboardController;
+import entrada.controller.organizer.OrganizerEventController;
 import entrada.database.JsonStorage;
 import entrada.navigation.Page;
 import entrada.navigation.SceneManager;
@@ -17,13 +20,18 @@ import entrada.service.DashboardService;
 import entrada.session.UserSession;
 import entrada.ui.attendee.AllEventsView;
 import entrada.ui.attendee.EventDetailsView;
+import entrada.ui.attendee.ItineraryView;
 import entrada.ui.attendee.ProfilePage;
 import entrada.ui.attendee.AttendeeDashboardPage;
 import entrada.ui.admin.AdminDashboardPage;
 import entrada.ui.auth.LoginPage;
 import entrada.ui.auth.RegisterPage;
 import entrada.ui.booking.CheckoutPage;
+import entrada.ui.organizer.CheckInPage;
 import entrada.ui.organizer.CreateEventPage;
+import entrada.ui.organizer.EditEventPage;
+import entrada.ui.organizer.ManageEventsView;
+import entrada.ui.organizer.OrganizerDashboardPage;
 import entrada.ui.home.HomePage;
 import javafx.application.Application;
 import javafx.stage.Stage;
@@ -66,6 +74,13 @@ public class Main extends Application {
                         session, dashboardService,
                         List.of(), List.of(), List.of(), List.of());
 
+        OrganizerDashboardController organizerDashboardController =
+                new OrganizerDashboardController(session, dashboardService);
+        OrganizerEventController organizerEventController =
+                new OrganizerEventController(sceneManager, eventService);
+        CheckInController checkInController =
+                new CheckInController(sceneManager, eventService);
+
         sceneManager.registerPage(Page.LOGIN,
                 () -> new LoginPage(sceneManager));
 
@@ -94,9 +109,24 @@ public class Main extends Application {
         sceneManager.registerPage(Page.EVENT_DETAILS,
                 () -> new EventDetailsView(eventController).getView());
 
+        sceneManager.registerPage(Page.ITINERARY,
+                () -> new ItineraryView(eventController).getView());
+
         sceneManager.registerPage(Page.CREATE_EVENT,
                 () -> new CreateEventPage(
                         new CreateEventController(sceneManager, eventService)));
+
+        sceneManager.registerPage(Page.ORGANIZER_DASHBOARD,
+                () -> new OrganizerDashboardPage(sceneManager, session, organizerDashboardController).getView());
+
+        sceneManager.registerPage(Page.MANAGE_EVENTS,
+                () -> new ManageEventsView(organizerEventController, sceneManager, session).getView());
+
+        sceneManager.registerPage(Page.EDIT_EVENT,
+                () -> new EditEventPage(organizerEventController, sceneManager, session).getView());
+
+        sceneManager.registerPage(Page.CHECK_IN,
+                () -> new CheckInPage(checkInController, sceneManager, session).getView());
 
         sceneManager.registerPage(Page.CHECKOUT,
                 () -> new CheckoutPage(

@@ -31,6 +31,7 @@ import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -48,20 +49,26 @@ public class EventRepository implements IEventRepository {
     private static final Path SAVED_EVENTS_FILE = Path.of("src/main/resources/data/saved_events.json");
 
     private final Path eventsFile;
+    private final Path savedEventsFile;
     private final Path lockFile;
+    private final Path savedLockFile;
     private final JsonStorage storage;
 
     public EventRepository() {
-        this(EVENTS_FILE, Path.of("data", "events.lock"));
+        this(EVENTS_FILE, SAVED_EVENTS_FILE, Path.of("data", "events.lock"),
+                Path.of("data", "saved_events.lock"));
     }
 
     public EventRepository(Path file) {
-        this(file, file.resolveSibling("events.lock"));
+        this(file, file.resolveSibling("saved_events.json"), file.resolveSibling("events.lock"),
+                file.resolveSibling("saved_events.lock"));
     }
 
-    private EventRepository(Path file, Path lockFile) {
+    private EventRepository(Path file, Path savedEventsFile, Path lockFile, Path savedLockFile) {
         this.eventsFile = file;
+        this.savedEventsFile = savedEventsFile;
         this.lockFile = lockFile;
+        this.savedLockFile = savedLockFile;
         this.storage = new JsonStorage(file);
     }
 
@@ -280,9 +287,153 @@ public class EventRepository implements IEventRepository {
     }
 
     @Override
+    public List<EventData> findEventsByOrganizer(UUID organizerId) {
+        expireReservations(Instant.now());
+        if (organizerId == null) {
+            return List.of();
+        }
+        List<EventData> owned = new ArrayList<>();
+        for (EventJson record : readList(eventsFile, EventJson.class)) {
+            if (organizerId.equals(record.organizerId)) {
+                owned.add(toEventData(record));
+            }
+        }
+        owned.sort((first, second) -> compareDates(first.getStartDateTime(), second.getStartDateTime()));
+        return owned;
+    }
+
+    private int compareDates(LocalDateTime first, LocalDateTime second) {
+        if (first == null) return second == null ? 0 : 1;
+        if (second == null) return -1;
+        return first.compareTo(second);
+    }
+
+    @Override
+    public void updateEvent(EventData updated) {
+        if (updated == null || updated.getId() == null || updated.getOrganizerId() == null) {
+            throw new IllegalArgumentException("Event details are required.");
+        }
+        update(rows -> {
+            JsonObject row = findRow(rows, updated.getId());
+            requireOwner(row, updated.getOrganizerId(), "You can only edit your own events.");
+            validateVenueAvailability(rows, updated);
+            applyEventUpdate(row, updated);
+        });
+    }
+
+    private void requireOwner(JsonObject row, UUID organizerId, String message) {
+        if (!organizerId.toString().equals(row.get("organizerId").getAsString())) {
+            throw new IllegalArgumentException(message);
+        }
+    }
+
+    private void validateVenueAvailability(JsonArray rows, EventData updated) {
+        String venueName = valueOrEmpty(updated.getVenueName()).trim();
+        String venueAddress = valueOrEmpty(updated.getVenueAddress()).trim();
+        for (JsonElement element : rows) {
+            EventData other = toEventData(gson.fromJson(element, EventJson.class));
+            if (updated.getId().equals(other.getId()) || other.getStatus() == EventStatus.CANCELLED) {
+                continue;
+            }
+            if (sameVenue(venueName, venueAddress, other) && overlaps(updated, other)) {
+                throw new IllegalArgumentException("This venue is already booked at that time.");
+            }
+        }
+    }
+
+    private boolean sameVenue(String venueName, String venueAddress, EventData other) {
+        return venueName.equalsIgnoreCase(valueOrEmpty(other.getVenueName()).trim())
+                && venueAddress.equalsIgnoreCase(valueOrEmpty(other.getVenueAddress()).trim());
+    }
+
+    private boolean overlaps(EventData first, EventData second) {
+        return first.getStartDateTime().isBefore(second.getEndDateTime())
+                && first.getEndDateTime().isAfter(second.getStartDateTime());
+    }
+
+    private void applyEventUpdate(JsonObject row, EventData updated) {
+        row.addProperty("title", updated.getTitle());
+        row.addProperty("description", updated.getDescription());
+        row.addProperty("category", updated.getCategory().name());
+        row.addProperty("startDateTime", updated.getStartDateTime().toString());
+        row.addProperty("endDateTime", updated.getEndDateTime().toString());
+        row.add("venue", venueJson(row, updated));
+        row.add("ticketTiers", ticketTierJson(updated.getTicketTiers()));
+    }
+
+    private JsonObject venueJson(JsonObject row, EventData updated) {
+        JsonObject venue = new JsonObject();
+        String venueId = row.has("venue") && row.get("venue").isJsonObject()
+                && row.getAsJsonObject("venue").has("id")
+                ? row.getAsJsonObject("venue").get("id").getAsString()
+                : UUID.randomUUID().toString();
+        venue.addProperty("id", venueId);
+        venue.addProperty("name", valueOrEmpty(updated.getVenueName()).trim());
+        venue.addProperty("address", valueOrEmpty(updated.getVenueAddress()).trim());
+        venue.addProperty("capacity", updated.getCapacity());
+        return venue;
+    }
+
+    private JsonArray ticketTierJson(List<TierData> tiers) {
+        JsonArray rows = new JsonArray();
+        for (TierData tier : tiers) {
+            JsonObject item = new JsonObject();
+            item.addProperty("id", tier.getId().toString());
+            item.addProperty("name", tier.getName());
+            item.addProperty("price", tier.getPrice());
+            item.addProperty("totalQuantity", tier.getTotalQuantity());
+            item.addProperty("availableQuantity", tier.getAvailableQuantity());
+            rows.add(item);
+        }
+        return rows;
+    }
+
+    @Override
+    public void checkInTicket(UUID organizerId, UUID eventId, UUID ticketId) {
+        if (organizerId == null || eventId == null || ticketId == null) {
+            throw new IllegalArgumentException("Select an event and enter a ticket ID.");
+        }
+        update(rows -> {
+            JsonObject event = findRow(rows, eventId);
+            requireOwner(event, organizerId, "You can only check in tickets for your own events.");
+            JsonObject ticket = findTicket(event, ticketId);
+            if (!"VALID".equals(ticket.get("status").getAsString())) {
+                throw new IllegalArgumentException("This ticket is not valid for check-in.");
+            }
+            ticket.addProperty("status", "USED");
+        });
+    }
+
+    private JsonObject findTicket(JsonObject event, UUID ticketId) {
+        if (event.has("bookings")) {
+            for (JsonElement bookingElement : event.getAsJsonArray("bookings")) {
+                JsonObject booking = bookingElement.getAsJsonObject();
+                if (!isConfirmedBookingWithTickets(booking)) {
+                    continue;
+                }
+                for (JsonElement ticketElement : booking.getAsJsonArray("tickets")) {
+                    JsonObject ticket = ticketElement.getAsJsonObject();
+                    if (ticketId.toString().equals(ticket.get("id").getAsString())) {
+                        return ticket;
+                    }
+                }
+            }
+        }
+        throw new IllegalArgumentException("Ticket not found for this event.");
+    }
+
+    private boolean isConfirmedBookingWithTickets(JsonObject booking) {
+        return "CONFIRMED".equals(booking.get("status").getAsString()) && booking.has("tickets");
+    }
+
+    @Override
     public boolean isEventSaved(UUID attendeeId, UUID eventId) {
-        return readList(SAVED_EVENTS_FILE, SavedEntry.class).stream()
-                .anyMatch(entry -> matches(entry, attendeeId, eventId));
+        if (attendeeId == null || eventId == null) {
+            return false;
+        }
+        synchronized (EventRepository.class) {
+            return readSavedEntries().stream().anyMatch(entry -> matches(entry, attendeeId, eventId));
+        }
     }
 
     @Override
@@ -290,23 +441,119 @@ public class EventRepository implements IEventRepository {
         if (attendeeId == null || eventId == null) {
             return;
         }
-        List<SavedEntry> entries = readList(SAVED_EVENTS_FILE, SavedEntry.class);
-        if (entries.stream().noneMatch(entry -> matches(entry, attendeeId, eventId))) {
-            entries.add(new SavedEntry(attendeeId, eventId));
-            writeSavedEntries(entries);
-        }
+        updateSaved(entries -> {
+            if (entries.stream().noneMatch(entry -> matches(entry, attendeeId, eventId))) {
+                entries.add(new SavedEntry(attendeeId, eventId));
+            }
+        });
     }
 
     @Override
     public void removeSavedEvent(UUID attendeeId, UUID eventId) {
-        List<SavedEntry> entries = readList(SAVED_EVENTS_FILE, SavedEntry.class);
-        entries.removeIf(entry -> matches(entry, attendeeId, eventId));
-        writeSavedEntries(entries);
+        if (attendeeId == null || eventId == null) {
+            return;
+        }
+        updateSaved(entries -> entries.removeIf(entry -> matches(entry, attendeeId, eventId)));
+    }
+
+    @Override
+    public List<UUID> findSavedEventIds(UUID attendeeId) {
+        if (attendeeId == null) {
+            return List.of();
+        }
+        synchronized (EventRepository.class) {
+            List<UUID> ids = new ArrayList<>();
+            for (SavedEntry entry : readSavedEntries()) {
+                if (attendeeId.equals(entry.attendeeId) && entry.eventId != null && !ids.contains(entry.eventId)) {
+                    ids.add(entry.eventId);
+                }
+            }
+            return ids;
+        }
+    }
+
+    @Override
+    public void reorderSavedEvents(UUID attendeeId, List<UUID> eventIds) {
+        if (attendeeId == null || eventIds == null) {
+            return;
+        }
+        updateSaved(entries -> {
+            List<SavedEntry> reordered = new ArrayList<>();
+            for (SavedEntry entry : entries) {
+                if (!attendeeId.equals(entry.attendeeId)) {
+                    reordered.add(entry);
+                }
+            }
+            for (UUID eventId : eventIds) {
+                if (eventId == null) {
+                    continue;
+                }
+                boolean existed = entries.stream().anyMatch(entry -> matches(entry, attendeeId, eventId));
+                boolean added = reordered.stream().anyMatch(entry -> matches(entry, attendeeId, eventId));
+                if (existed && !added) {
+                    reordered.add(new SavedEntry(attendeeId, eventId));
+                }
+            }
+            entries.clear();
+            entries.addAll(reordered);
+        });
     }
 
     private boolean matches(SavedEntry entry, UUID attendeeId, UUID eventId) {
         return Objects.equals(entry.attendeeId, attendeeId)
                 && Objects.equals(entry.eventId, eventId);
+    }
+
+    private void updateSaved(Consumer<List<SavedEntry>> change) {
+        synchronized (EventRepository.class) {
+            try {
+                Files.createDirectories(savedLockFile.toAbsolutePath().getParent());
+                try (FileChannel channel = FileChannel.open(savedLockFile, CREATE, WRITE);
+                     FileLock lock = channel.lock()) {
+                    List<SavedEntry> entries = readSavedEntries();
+                    String before = gson.toJson(entries);
+                    change.accept(entries);
+                    if (!before.equals(gson.toJson(entries))) {
+                        writeSavedEntries(entries);
+                    }
+                }
+            } catch (IOException e) {
+                throw new IllegalStateException("Could not save saved events. Please retry.", e);
+            }
+        }
+    }
+
+    private List<SavedEntry> readSavedEntries() {
+        try {
+            if (Files.notExists(savedEventsFile)) {
+                return new ArrayList<>();
+            }
+            String json = Files.readString(savedEventsFile);
+            if (json.isBlank()) {
+                return new ArrayList<>();
+            }
+            Type listType = TypeToken.getParameterized(List.class, SavedEntry.class).getType();
+            List<SavedEntry> entries = gson.fromJson(json, listType);
+            return entries != null ? new ArrayList<>(entries) : new ArrayList<>();
+        } catch (IOException | JsonParseException e) {
+            throw new IllegalStateException("Could not read saved events.", e);
+        }
+    }
+
+    private void writeSavedEntries(List<SavedEntry> entries) {
+        Path target = savedEventsFile.toAbsolutePath();
+        try {
+            Files.createDirectories(target.getParent());
+            Path temp = Files.createTempFile(target.getParent(), "entrada-saved-", ".tmp");
+            try {
+                Files.writeString(temp, gson.toJson(entries));
+                Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(temp);
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to write saved_events.json", e);
+        }
     }
 
     private EventData toEventData(EventJson record) {
@@ -371,15 +618,6 @@ public class EventRepository implements IEventRepository {
             return values != null ? values : new ArrayList<>();
         } catch (IOException | JsonParseException e) {
             return new ArrayList<>();
-        }
-    }
-
-    private void writeSavedEntries(List<SavedEntry> entries) {
-        try {
-            Files.createDirectories(SAVED_EVENTS_FILE.getParent());
-            Files.writeString(SAVED_EVENTS_FILE, gson.toJson(entries));
-        } catch (IOException e) {
-            throw new IllegalStateException("Failed to write saved_events.json", e);
         }
     }
 
@@ -518,9 +756,6 @@ public class EventRepository implements IEventRepository {
             if (ticketTiers.isEmpty()) {
                 return "No Tickets";
             }
-            if (isFree()) {
-                return "Free";
-            }
 
             int totalSeats = 0;
             int availableSeats = 0;
@@ -529,8 +764,11 @@ public class EventRepository implements IEventRepository {
                 availableSeats += tier.getAvailableQuantity();
             }
 
-            if (availableSeats == 0) {
+            if (availableSeats <= 0) {
                 return "Sold Out";
+            }
+            if (isFree()) {
+                return "Free";
             }
             if (totalSeats > 0 && (double) availableSeats / totalSeats <= 0.25) {
                 return "Selling Fast";

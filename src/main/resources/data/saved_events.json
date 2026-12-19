@@ -6,5 +6,13 @@
   {
     "attendeeId": "fe3f5f1c-e15b-4a8e-8dd9-8ce30871e56a",
     "eventId": "33333333-3333-3333-3333-333333333331"
+  },
+  {
+    "attendeeId": "7dea7699-dc95-47d4-ba5f-7c5758a59553",
+    "eventId": "33333333-3333-3333-3333-333333333331"
+  },
+  {
+    "attendeeId": "7dea7699-dc95-47d4-ba5f-7c5758a59553",
+    "eventId": "2d2df7dc-cf7c-4a3e-bdfa-14fa92f36072"
   }
 ]

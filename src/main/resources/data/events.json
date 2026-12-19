@@ -22,7 +22,7 @@
         "name": "General Admission",
         "price": 0.00,
         "totalQuantity": 100,
-        "availableQuantity": 62
+        "availableQuantity": 0
       }
     ],
     "bookings": [
@@ -48,6 +48,349 @@
           {
             "id": "3efa1ac3-fdbe-4abc-8ae2-54f424627d80",
             "issuedAt": "2026-12-18T18:30:01.842759200",
+            "status": "VALID"
+          }
+        ]
+      },
+      {
+        "id": "584b88cc-9b51-497e-baf5-748f88618b89",
+        "attendeeId": "7dea7699-dc95-47d4-ba5f-7c5758a59553",
+        "tierId": "44444444-4444-4444-4444-444444444441",
+        "createdAt": "2026-12-19T18:25:16.665611600",
+        "expiresAt": "2026-12-19T16:35:16.665611600Z",
+        "total": 0.00,
+        "status": "CONFIRMED",
+        "tickets": [
+          {
+            "id": "ddd0dfb9-dbf7-4157-b9ac-08dd0f9eabec",
+            "issuedAt": "2026-12-19T18:25:16.665611600",
+            "status": "VALID"
+          }
+        ]
+      },
+      {
+        "id": "eca7f698-45c7-48b5-9469-6e9436206c7b",
+        "attendeeId": "7dea7699-dc95-47d4-ba5f-7c5758a59553",
+        "tierId": "44444444-4444-4444-4444-444444444441",
+        "createdAt": "2026-12-19T18:47:43.292762800",
+        "expiresAt": "2026-12-19T16:57:43.296760100Z",
+        "total": 0.00,
+        "status": "CONFIRMED",
+        "tickets": [
+          {
+            "id": "faa1340e-7531-4b12-88f5-94c673751cba",
+            "issuedAt": "2026-12-19T18:47:43.296760100",
+            "status": "VALID"
+          }
+        ]
+      },
+      {
+        "id": "8ec5186b-b1e1-4392-8e30-07f1b7e6dfde",
+        "attendeeId": "7dea7699-dc95-47d4-ba5f-7c5758a59553",
+        "tierId": "44444444-4444-4444-4444-444444444441",
+        "createdAt": "2026-12-19T18:55:14.293746700",
+        "expiresAt": "2026-12-19T17:05:14.297290900Z",
+        "total": 0.00,
+        "status": "CONFIRMED",
+        "tickets": [
+          {
+            "id": "2df12e2c-510e-4f39-bcb3-c26019125d28",
+            "issuedAt": "2026-12-19T18:55:14.295291700",
+            "status": "VALID"
+          },
+          {
+            "id": "0e2ecd9b-0bf9-4b42-8d15-7239b4fa5f88",
+            "issuedAt": "2026-12-19T18:55:14.295291700",
+            "status": "VALID"
+          },
+          {
+            "id": "b789cc2d-65ce-47f8-8baf-4dea1b9054f8",
+            "issuedAt": "2026-12-19T18:55:14.295291700",
+            "status": "VALID"
+          },
+          {
+            "id": "8486b46f-b136-4b18-964a-006e33ad4aa7",
+            "issuedAt": "2026-12-19T18:55:14.295291700",
+            "status": "VALID"
+          },
+          {
+            "id": "b426ccde-4a0f-4dca-a0cd-bdedb5e2fd0d",
+            "issuedAt": "2026-12-19T18:55:14.295291700",
+            "status": "VALID"
+          },
+          {
+            "id": "e6c3d289-80c5-4593-8736-004b6a76fd7a",
+            "issuedAt": "2026-12-19T18:55:14.295291700",
+            "status": "VALID"
+          },
+          {
+            "id": "099ee2ac-5852-4d5a-b4ed-0723ff7fc878",
+            "issuedAt": "2026-12-19T18:55:14.295291700",
+            "status": "VALID"
+          },
+          {
+            "id": "8b24b083-fa67-49bf-a0be-11ca69f64ed7",
+            "issuedAt": "2026-12-19T18:55:14.295291700",
+            "status": "VALID"
+          },
+          {
+            "id": "f7c40571-fca2-40b6-a33a-20bc4b065082",
+            "issuedAt": "2026-12-19T18:55:14.295291700",
+            "status": "VALID"
+          },
+          {
+            "id": "0f7f4a39-c0ea-4916-87e0-0461635f68a7",
+            "issuedAt": "2026-12-19T18:55:14.295291700",
+            "status": "VALID"
+          },
+          {
+            "id": "50ec4d08-a209-47fa-8349-58e96d49805c",
+            "issuedAt": "2026-12-19T18:55:14.295291700",
+            "status": "VALID"
+          },
+          {
+            "id": "1bda5c29-cf3f-4b35-bcc1-3f10be911fe0",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "cc00861d-4b15-4412-b297-b79b226ee329",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "8993fc3f-f186-41ec-8bc7-221c805e0991",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "3322147e-9533-46cc-bd6f-f631924b5ea7",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "953b6448-b56a-442e-b02e-5b2dac66bacf",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "eb5ba252-549d-499b-b9bb-16ba4818ae63",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "a4edbc8d-e259-4ead-830c-020e33d9d8f1",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "0ff360c4-5e0a-4b21-871a-10c910ff9539",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "fccb6573-71ba-4a1d-adcd-218307935a7d",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "dde92b91-c402-4d8c-b4de-8123a610aa80",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "9b746d48-8cc6-4079-b589-0d4dc26dfade",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "2d0e8f5c-b698-4a14-ba79-14b31911558c",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "6d8e2cea-debf-479e-80da-a8b83fdb641d",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "9891a034-a152-436a-866b-263ca88292dd",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "611dcae7-85b6-4a8b-b84b-c7957edd8fdd",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "4f932139-4f71-410a-9fed-5362d27c0df0",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "b3f03b59-3dc2-4e94-a45e-aba8261ca493",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "063eaf83-6c9d-4c6c-8f61-49180e131d85",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "e6de03ce-9a98-4b76-b3c3-56f9bd83388f",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "d31e0d16-9f73-46e5-ba3c-6a8ec3cab6ac",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "de7a4fd0-ef0e-4107-96aa-a62cb9ef5dcd",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "23522907-7480-429d-9cc1-609f4d463d3c",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "2bf8c81f-e403-490f-8f16-b34f4f0613be",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "2c09aa5c-daca-4593-a5cf-6f792b1c6b9f",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "01d7e61e-9dce-49f8-8dc2-b8abf707f15c",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "198805bb-4ee4-4e81-904e-b0eba0b71143",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "c77aa56d-ba89-4a6d-b702-16bad5906e97",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "9e9381fb-aac7-4d73-8a6b-e6077db271d1",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "9a431947-1cd2-41b0-b1f5-4a3a340717f2",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "f458d73a-a9f0-4d66-a647-cc3f8e5da318",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "97a623a0-1884-4452-a89c-0d25ccdc6988",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "b0162775-4cec-4394-b514-e8214f9439ed",
+            "issuedAt": "2026-12-19T18:55:14.296290600",
+            "status": "VALID"
+          },
+          {
+            "id": "7b463004-7382-4f9f-810a-4ee5109f18d2",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
+            "status": "VALID"
+          },
+          {
+            "id": "d17ebb17-a996-4390-8436-8f7ae9f7c41a",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
+            "status": "VALID"
+          },
+          {
+            "id": "3f27d09c-e451-45c7-ba9e-eecf62b9513e",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
+            "status": "VALID"
+          },
+          {
+            "id": "9de70eb7-4dbf-490f-bfb3-f0ff67f6ba1a",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
+            "status": "VALID"
+          },
+          {
+            "id": "686c4185-54ec-47dd-a3e0-72d667e6510d",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
+            "status": "VALID"
+          },
+          {
+            "id": "9a976299-53ba-4780-bdc1-145bd10fea1e",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
+            "status": "VALID"
+          },
+          {
+            "id": "36e21dc4-4fba-4d8b-b80c-53be984c7fc6",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
+            "status": "VALID"
+          },
+          {
+            "id": "1d5f7444-110b-45be-b8a6-cbfb37f1550d",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
+            "status": "VALID"
+          },
+          {
+            "id": "c79798a3-6456-430e-9ab1-a0dd7783918c",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
+            "status": "VALID"
+          },
+          {
+            "id": "057e6902-a666-40b8-ae3e-9c3a291ae879",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
+            "status": "VALID"
+          },
+          {
+            "id": "bfc303ea-6831-474f-a195-12ae7da0801c",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
+            "status": "VALID"
+          },
+          {
+            "id": "d2fad45c-b9bf-473b-bd9d-99caf2ab6f99",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
+            "status": "VALID"
+          },
+          {
+            "id": "89795c57-a066-4bf8-84a4-ca471da16080",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
+            "status": "VALID"
+          },
+          {
+            "id": "14c7807c-250c-45f3-939d-f7ca7d5c7172",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
+            "status": "VALID"
+          },
+          {
+            "id": "d19fff04-30f9-475f-bf87-f9341db57258",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
+            "status": "VALID"
+          },
+          {
+            "id": "7fb931a9-1c70-4e49-8984-4c74ab89a3fa",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
+            "status": "VALID"
+          },
+          {
+            "id": "fc1d3082-3671-4b3f-9025-09dbe030627b",
+            "issuedAt": "2026-12-19T18:55:14.297290900",
             "status": "VALID"
           }
         ]
@@ -77,14 +420,150 @@
         "name": "Regular",
         "price": 250.00,
         "totalQuantity": 60,
-        "availableQuantity": 15
+        "availableQuantity": 0
       },
       {
         "id": "44444444-4444-4444-4444-444444444443",
         "name": "VIP",
         "price": 500.00,
         "totalQuantity": 40,
-        "availableQuantity": 5
+        "availableQuantity": 4
+      }
+    ],
+    "bookings": [
+      {
+        "id": "e82e4c18-aef4-4515-9e05-f0378243d050",
+        "attendeeId": "7dea7699-dc95-47d4-ba5f-7c5758a59553",
+        "tierId": "44444444-4444-4444-4444-444444444442",
+        "createdAt": "2026-12-19T18:55:50.165515800",
+        "expiresAt": "2026-12-19T17:05:50.166144500Z",
+        "total": 3750.00,
+        "status": "CONFIRMED",
+        "tickets": [
+          {
+            "id": "b4d55e3c-16ad-4545-ac9c-87211e0966f3",
+            "issuedAt": "2026-12-19T18:55:50.165515800",
+            "status": "VALID"
+          },
+          {
+            "id": "2ab82468-6a0b-4b4c-83ec-0d6b2af7e342",
+            "issuedAt": "2026-12-19T18:55:50.165515800",
+            "status": "VALID"
+          },
+          {
+            "id": "982160ae-c61c-4564-9397-1eeabf086bea",
+            "issuedAt": "2026-12-19T18:55:50.165515800",
+            "status": "VALID"
+          },
+          {
+            "id": "acb1fcc5-fbdf-4411-b8b3-e77316e9ae50",
+            "issuedAt": "2026-12-19T18:55:50.165515800",
+            "status": "VALID"
+          },
+          {
+            "id": "3e19cd2e-b3d6-4a80-887c-7dce93fffe35",
+            "issuedAt": "2026-12-19T18:55:50.165515800",
+            "status": "VALID"
+          },
+          {
+            "id": "2331e81a-d2c2-4a4c-be5c-809a8fd765a3",
+            "issuedAt": "2026-12-19T18:55:50.165515800",
+            "status": "VALID"
+          },
+          {
+            "id": "1a949b3b-8266-4691-baae-f58e0ccea7db",
+            "issuedAt": "2026-12-19T18:55:50.165515800",
+            "status": "VALID"
+          },
+          {
+            "id": "b546a73e-5008-4b0e-8310-e2904d474113",
+            "issuedAt": "2026-12-19T18:55:50.165515800",
+            "status": "VALID"
+          },
+          {
+            "id": "8597df14-0574-4cee-ab3d-d82704c1a314",
+            "issuedAt": "2026-12-19T18:55:50.165515800",
+            "status": "VALID"
+          },
+          {
+            "id": "0a2eb388-7cef-473c-946b-22fc0ad1e2fb",
+            "issuedAt": "2026-12-19T18:55:50.165515800",
+            "status": "VALID"
+          },
+          {
+            "id": "b53084d8-e5b1-4c71-a229-7b2c6729e3cf",
+            "issuedAt": "2026-12-19T18:55:50.165515800",
+            "status": "VALID"
+          },
+          {
+            "id": "88a82445-b6a8-47d1-ad24-26b1e0a59b59",
+            "issuedAt": "2026-12-19T18:55:50.166144500",
+            "status": "VALID"
+          },
+          {
+            "id": "efe0a710-abef-45f7-8434-12c9414e18d9",
+            "issuedAt": "2026-12-19T18:55:50.166144500",
+            "status": "VALID"
+          },
+          {
+            "id": "f2f425dc-364f-4133-bbdc-8256ea072124",
+            "issuedAt": "2026-12-19T18:55:50.166144500",
+            "status": "VALID"
+          },
+          {
+            "id": "116fa41e-4999-4a77-9d50-621ca17bdfd9",
+            "issuedAt": "2026-12-19T18:55:50.166144500",
+            "status": "VALID"
+          }
+        ],
+        "payment": {
+          "id": "e92b99d1-835b-4c40-b65d-2039d539358b",
+          "amount": 3750.00,
+          "method": "CASH",
+          "status": "COMPLETED",
+          "createdAt": "2026-12-19T18:55:51.709384500",
+          "completedAt": "2026-12-19T18:55:51.709384500"
+        }
+      },
+      {
+        "id": "198db06b-ab8a-4fce-b0ec-05fd52acd486",
+        "attendeeId": "7dea7699-dc95-47d4-ba5f-7c5758a59553",
+        "tierId": "44444444-4444-4444-4444-444444444443",
+        "createdAt": "2026-12-19T18:57:10.716392800",
+        "expiresAt": "2026-12-19T17:07:10.716392800Z",
+        "total": 500.00,
+        "status": "CANCELLED",
+        "tickets": [
+          {
+            "id": "78d8ded2-6462-4957-8f29-f2d4e2d6576d",
+            "issuedAt": "2026-12-19T18:57:10.716392800",
+            "status": "CANCELLED"
+          }
+        ]
+      },
+      {
+        "id": "bd4db2c7-6cfe-4899-a577-aec389d4f160",
+        "attendeeId": "7dea7699-dc95-47d4-ba5f-7c5758a59553",
+        "tierId": "44444444-4444-4444-4444-444444444443",
+        "createdAt": "2026-12-19T19:34:33.790001300",
+        "expiresAt": "2026-12-19T17:44:33.792003500Z",
+        "total": 500.00,
+        "status": "CONFIRMED",
+        "tickets": [
+          {
+            "id": "22b5a5be-64bb-4c4c-b247-438a9c6f37ee",
+            "issuedAt": "2026-12-19T19:34:33.792003500",
+            "status": "VALID"
+          }
+        ],
+        "payment": {
+          "id": "fe8653d6-1e11-45cd-88f7-83df0c7b5ed6",
+          "amount": 500.00,
+          "method": "WALLET",
+          "status": "COMPLETED",
+          "createdAt": "2026-12-19T19:34:34.882189400",
+          "completedAt": "2026-12-19T19:34:34.882189400"
+        }
       }
     ]
   },
@@ -138,7 +617,86 @@
         "name": "genaral",
         "price": 100,
         "totalQuantity": 100,
-        "availableQuantity": 100
+        "availableQuantity": 99
+      }
+    ],
+    "bookings": [
+      {
+        "id": "5f7e4e1e-d8ea-4a82-b579-c6db5de3f7fb",
+        "attendeeId": "7dea7699-dc95-47d4-ba5f-7c5758a59553",
+        "tierId": "5417b06a-6252-46fa-bc37-66b8093acdf9",
+        "createdAt": "2026-12-19T18:23:07.195990200",
+        "expiresAt": "2026-12-19T16:33:07.199472600Z",
+        "total": 100,
+        "status": "CONFIRMED",
+        "tickets": [
+          {
+            "id": "4728058c-3e1a-4331-bad4-e675ed34c496",
+            "issuedAt": "2026-12-19T18:23:07.199472600",
+            "status": "VALID"
+          }
+        ],
+        "payment": {
+          "id": "9dd3c570-b1fb-4e63-adfe-1de86df89a88",
+          "amount": 100,
+          "method": "WALLET",
+          "status": "COMPLETED",
+          "createdAt": "2026-12-19T18:23:10.032835900",
+          "completedAt": "2026-12-19T18:23:10.032835900"
+        }
+      }
+    ]
+  },
+  {
+    "id": "bc2c09ed-4383-4e3a-a126-09630c8166a6",
+    "title": "Event Test",
+    "description": "Event Test",
+    "category": "SPORTS",
+    "startDateTime": "2027-01-01T12:00",
+    "endDateTime": "2027-01-08T01:00",
+    "organizerId": "cde0dd90-74b9-43f5-99aa-f748525eb1a2",
+    "organizerName": "Lollo",
+    "status": "PUBLISHED",
+    "createdAt": "2026-12-19T19:40:07.976530300",
+    "venue": {
+      "id": "27e197e1-d5fa-43d3-91a9-7576816bf87b",
+      "name": "Event Test",
+      "address": "Event Test",
+      "capacity": 300
+    },
+    "ticketTiers": [
+      {
+        "id": "6d71ceef-2a63-4e6c-ac13-f8bee4189e5e",
+        "name": "regular",
+        "price": 300,
+        "totalQuantity": 300,
+        "availableQuantity": 299
+      }
+    ],
+    "bookings": [
+      {
+        "id": "6899b1de-3bd2-416f-ac46-fd0f1ec1c0fb",
+        "attendeeId": "7dea7699-dc95-47d4-ba5f-7c5758a59553",
+        "tierId": "6d71ceef-2a63-4e6c-ac13-f8bee4189e5e",
+        "createdAt": "2026-12-19T20:00:48.569763300",
+        "expiresAt": "2026-12-19T18:10:48.572764100Z",
+        "total": 300,
+        "status": "CONFIRMED",
+        "tickets": [
+          {
+            "id": "477bd0e6-d57c-4b74-b537-0d4eef9860e0",
+            "issuedAt": "2026-12-19T20:00:48.572764100",
+            "status": "USED"
+          }
+        ],
+        "payment": {
+          "id": "fbd8e8cd-6fcf-4a99-b6e2-e1491b239d9e",
+          "amount": 300,
+          "method": "WALLET",
+          "status": "COMPLETED",
+          "createdAt": "2026-12-19T20:00:49.532908",
+          "completedAt": "2026-12-19T20:00:49.532908"
+        }
       }
     ]
   }

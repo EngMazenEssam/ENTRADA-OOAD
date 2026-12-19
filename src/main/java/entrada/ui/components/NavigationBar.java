@@ -44,7 +44,6 @@ public class NavigationBar extends HBox {
         }
         if (userSession.hasRole(Role.ATTENDEE)) {
             getChildren().add(createNavigationButton("Explore Events", Page.EXPLORE_EVENTS));
-            getChildren().add(createNavigationButton("Saved Events", Page.SAVED_EVENTS));
             getChildren().add(createNavigationButton("Itinerary", Page.ITINERARY));
             getChildren().add(createNavigationButton("Profile", Page.PROFILE));
         }
@@ -71,7 +70,7 @@ public class NavigationBar extends HBox {
 
     private Button createNavigationButton(String text, Page page) {
         Button button = new Button(text);
-        boolean available = sceneManager.isPageRegistered(page) && sceneManager.canNavigateTo(page);
+        boolean available = isPageAvailable(page);
         button.setDisable(!available);
         if (!available) button.setTooltip(new Tooltip("This page is not available yet."));
         button.setOnAction(event -> safelyShow(page));
@@ -84,7 +83,7 @@ public class NavigationBar extends HBox {
         logout.setOnAction(event -> {
             beforeNavigate.run();
             userSession.logout();
-            if (sceneManager.isPageRegistered(Page.LOGIN) && sceneManager.canNavigateTo(Page.LOGIN)) {
+            if (isPageAvailable(Page.LOGIN)) {
                 sceneManager.showPage(Page.LOGIN);
             }
         });
@@ -92,9 +91,13 @@ public class NavigationBar extends HBox {
     }
 
     private void safelyShow(Page page) {
-        if (sceneManager.isPageRegistered(page) && sceneManager.canNavigateTo(page)) {
+        if (isPageAvailable(page)) {
             beforeNavigate.run();
             sceneManager.showPage(page);
         }
+    }
+
+    private boolean isPageAvailable(Page page) {
+        return sceneManager.isPageRegistered(page) && sceneManager.canNavigateTo(page);
     }
 }

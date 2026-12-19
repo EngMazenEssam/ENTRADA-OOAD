@@ -64,8 +64,8 @@ public class AttendeeDashboardController {
         return statistics().savedEventsByCategory();
     }
 
-    public List<DashboardService.BookingSummary> getUpcomingBookings() {
-        return dashboardService.getUpcomingBookings(currentAttendee(), bookings, LocalDateTime.now());
+    public List<DashboardService.UpcomingBooking> getUpcomingBookings() {
+        return dashboardService.getUpcomingBookingsFromStorage(currentAttendee().getId(), LocalDateTime.now());
     }
 
     private DashboardService.AttendeeStatistics statistics() {

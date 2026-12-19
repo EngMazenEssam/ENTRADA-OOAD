@@ -1,6 +1,7 @@
 package entrada.ui.attendee;
 
 import entrada.controller.attendee.EventController;
+import entrada.enums.Role;
 import entrada.repository.EventRepository.EventData;
 import entrada.repository.EventRepository.TierData;
 import entrada.ui.components.NavigationBar;
@@ -43,12 +44,8 @@ public class EventDetailsView {
         root.setPadding(new Insets(16));
         root.setStyle("-fx-background-color: #F8FAFC;");
 
-        Button backBtn = new Button("← Back to Events");
-        backBtn.setStyle(GHOST_BTN);
-        backBtn.setOnMouseEntered(e -> backBtn.setStyle(GHOST_BTN_HOVER));
-        backBtn.setOnMouseExited(e -> backBtn.setStyle(GHOST_BTN));
-        backBtn.setOnAction(e -> controller.goBackToAllEvents());
-        VBox top = new VBox(new NavigationBar(controller.getSceneManager(), controller.getUserSession()), backBtn);
+        VBox top = new VBox(new NavigationBar(controller.getSceneManager(), controller.getUserSession()),
+                backButton());
         root.setTop(top);
 
         EventData event = controller.getSelectedEvent();
@@ -59,6 +56,24 @@ public class EventDetailsView {
             return root;
         }
 
+        boolean organizerView = controller.getUserSession().hasRole(Role.EVENT_ORGANIZER);
+        ScrollPane scrollPane = new ScrollPane(content(event, organizerView));
+        scrollPane.setFitToWidth(true);
+        scrollPane.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
+        root.setCenter(scrollPane);
+        return root;
+    }
+
+    private Button backButton() {
+        Button backBtn = new Button("← Back");
+        backBtn.setStyle(GHOST_BTN);
+        backBtn.setOnMouseEntered(e -> backBtn.setStyle(GHOST_BTN_HOVER));
+        backBtn.setOnMouseExited(e -> backBtn.setStyle(GHOST_BTN));
+        backBtn.setOnAction(e -> controller.goBackFromDetails());
+        return backBtn;
+    }
+
+    private VBox content(EventData event, boolean organizerView) {
         VBox content = new VBox(10);
         content.setPadding(new Insets(16, 0, 0, 0));
 
@@ -70,17 +85,9 @@ public class EventDetailsView {
         Label badge = new Label("Status: " + status);
         badge.setStyle(badgeStyle(status));
 
-        String scheduleText;
-        if (event.getStartDateTime().toLocalDate().equals(event.getEndDateTime().toLocalDate())) {
-            scheduleText = event.getStartDateTime().format(DATE_FMT) + "  ·  "
-                    + event.getStartDateTime().format(TIME_FMT) + " – " + event.getEndDateTime().format(TIME_FMT);
-        } else {
-            scheduleText = event.getStartDateTime().format(DATE_FMT) + "  –  " + event.getEndDateTime().format(DATE_FMT);
-        }
-
         TextFlow category = meta("Category", titleCase(event.getCategory().name()));
         TextFlow organizer = meta("Organizer", event.getOrganizerName());
-        TextFlow schedule = meta("Schedule", scheduleText);
+        TextFlow schedule = meta("Schedule", scheduleText(event));
         TextFlow venue = meta("Venue", event.getVenueName() + "  ·  " + event.getVenueAddress()
                 + "  ·  Capacity " + event.getCapacity());
 
@@ -90,72 +97,97 @@ public class EventDetailsView {
         desc.setWrapText(true);
         desc.setStyle("-fx-text-fill: #334155; -fx-font-size: 13px;");
 
-        // Save / Unsave button (FR-04)
+        Label tiersTitle = new Label("Ticket Tiers");
+        tiersTitle.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0F172A;");
+
+        content.getChildren().addAll(title, badge, category, organizer, schedule, venue);
+        if (!organizerView) {
+            SaveControls saveControls = saveControls(event);
+            content.getChildren().addAll(saveControls.button(), saveControls.message());
+        }
+        content.getChildren().addAll(descTitle, desc, tiersTitle, tiersSection(event, organizerView));
+        return content;
+    }
+
+    private String scheduleText(EventData event) {
+        if (event.getStartDateTime().toLocalDate().equals(event.getEndDateTime().toLocalDate())) {
+            return event.getStartDateTime().format(DATE_FMT) + "  ·  "
+                    + event.getStartDateTime().format(TIME_FMT) + " – " + event.getEndDateTime().format(TIME_FMT);
+        }
+        return event.getStartDateTime().format(DATE_FMT) + "  –  " + event.getEndDateTime().format(DATE_FMT);
+    }
+
+    private SaveControls saveControls(EventData event) {
         boolean isSaved = controller.isEventSaved(event.getId());
         Button saveBtn = new Button(isSaved ? "Saved ✓" : "Save to Itinerary");
         saveBtn.setStyle(isSaved ? SAVED_BTN : PRIMARY_BTN);
         saveBtn.setTooltip(new Tooltip("Save or remove this event from your itinerary"));
+        Label saveMessage = new Label();
+        saveMessage.setWrapText(true);
         saveBtn.setOnMouseEntered(e -> saveBtn.setStyle(
                 controller.isEventSaved(event.getId()) ? SAVED_BTN_HOVER : PRIMARY_BTN_HOVER));
         saveBtn.setOnMouseExited(e -> saveBtn.setStyle(
                 controller.isEventSaved(event.getId()) ? SAVED_BTN : PRIMARY_BTN));
         saveBtn.setOnAction(e -> {
-            boolean nowSaved = controller.toggleSaveEvent(event.getId());
-            saveBtn.setText(nowSaved ? "Saved ✓" : "Save to Itinerary");
-            saveBtn.setStyle(nowSaved ? SAVED_BTN : PRIMARY_BTN);
+            try {
+                boolean nowSaved = controller.toggleSaveEvent(event.getId());
+                saveBtn.setText(nowSaved ? "Saved ✓" : "Save to Itinerary");
+                saveBtn.setStyle(nowSaved ? SAVED_BTN : PRIMARY_BTN);
+                saveMessage.setText(nowSaved
+                        ? "Added to your Itinerary."
+                        : "Removed from your Itinerary.");
+            } catch (RuntimeException error) {
+                saveMessage.setText(error.getMessage());
+            }
         });
+        return new SaveControls(saveBtn, saveMessage);
+    }
 
-        // Ticket Tiers section (FR-04)
-        Label tiersTitle = new Label("Ticket Tiers");
-        tiersTitle.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0F172A;");
+    private VBox tiersSection(EventData event, boolean organizerView) {
         VBox tiersBox = new VBox(8);
-
         for (TierData tier : event.getTicketTiers()) {
-            String priceText = tier.getPrice().compareTo(BigDecimal.ZERO) == 0
-                    ? "Free"
-                    : "EGP " + tier.getPrice().toPlainString();
-
-            Label tierInfo = new Label(tier.getName() + "  ·  " + priceText
-                    + "  ·  " + tier.getAvailableQuantity() + " of " + tier.getTotalQuantity() + " left");
-            tierInfo.setStyle("-fx-text-fill: #334155; -fx-font-size: 14px;");
-            tierInfo.setWrapText(true);
-            tierInfo.setAccessibleText(tier.getName() + ", " + priceText);
-
-            boolean soldOut = tier.getAvailableQuantity() <= 0;
-            Button bookBtn = new Button(soldOut ? "Sold Out" : "Select & Book");
-            bookBtn.setDisable(soldOut);
-            bookBtn.setOpacity(soldOut ? 0.55 : 1);
-            bookBtn.setStyle(PRIMARY_BTN);
-            bookBtn.setAccessibleText("Book " + tier.getName() + " for " + event.getTitle());
-            bookBtn.setOnMouseEntered(e -> bookBtn.setStyle(PRIMARY_BTN_HOVER));
-            bookBtn.setOnMouseExited(e -> bookBtn.setStyle(PRIMARY_BTN));
-            bookBtn.setOnAction(e -> controller.goToCheckout(event.getId(), tier.getId()));
-
-            HBox row = new HBox(12, tierInfo, bookBtn);
-            row.setAlignment(Pos.CENTER_LEFT);
-            row.setPadding(new Insets(10));
-            row.setStyle(TIER_ROW);
-            row.setOnMouseEntered(e -> row.setStyle(TIER_ROW_HOVER));
-            row.setOnMouseExited(e -> row.setStyle(TIER_ROW));
-            tiersBox.getChildren().add(row);
+            tiersBox.getChildren().add(tierRow(event, tier, organizerView));
         }
-
         if (event.getTicketTiers().isEmpty()) {
             Label noTiers = new Label("No ticket tiers available for this event.");
             noTiers.setStyle("-fx-text-fill: #64748B; -fx-font-size: 13px;");
             tiersBox.getChildren().add(noTiers);
         }
+        return tiersBox;
+    }
 
-        content.getChildren().addAll(
-                title, badge, category, organizer, schedule, venue,
-                saveBtn, descTitle, desc, tiersTitle, tiersBox
-        );
+    private HBox tierRow(EventData event, TierData tier, boolean organizerView) {
+        String priceText = tier.getPrice().compareTo(BigDecimal.ZERO) == 0
+                ? "Free"
+                : "EGP " + tier.getPrice().toPlainString();
+        Label tierInfo = new Label(tier.getName() + "  ·  " + priceText
+                + "  ·  " + tier.getAvailableQuantity() + " of " + tier.getTotalQuantity() + " left");
+        tierInfo.setStyle("-fx-text-fill: #334155; -fx-font-size: 14px;");
+        tierInfo.setWrapText(true);
+        tierInfo.setAccessibleText(tier.getName() + ", " + priceText);
 
-        ScrollPane scrollPane = new ScrollPane(content);
-        scrollPane.setFitToWidth(true);
-        scrollPane.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
-        root.setCenter(scrollPane);
-        return root;
+        HBox row = organizerView
+                ? new HBox(12, tierInfo)
+                : new HBox(12, tierInfo, bookButton(event, tier));
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(10));
+        row.setStyle(TIER_ROW);
+        row.setOnMouseEntered(e -> row.setStyle(TIER_ROW_HOVER));
+        row.setOnMouseExited(e -> row.setStyle(TIER_ROW));
+        return row;
+    }
+
+    private Button bookButton(EventData event, TierData tier) {
+        boolean soldOut = tier.getAvailableQuantity() <= 0;
+        Button bookBtn = new Button(soldOut ? "Sold Out" : "Select & Book");
+        bookBtn.setDisable(soldOut);
+        bookBtn.setOpacity(soldOut ? 0.55 : 1);
+        bookBtn.setStyle(PRIMARY_BTN);
+        bookBtn.setAccessibleText("Book " + tier.getName() + " for " + event.getTitle());
+        bookBtn.setOnMouseEntered(e -> bookBtn.setStyle(PRIMARY_BTN_HOVER));
+        bookBtn.setOnMouseExited(e -> bookBtn.setStyle(PRIMARY_BTN));
+        bookBtn.setOnAction(e -> controller.goToCheckout(event.getId(), tier.getId()));
+        return bookBtn;
     }
 
     private TextFlow meta(String key, String value) {
@@ -181,5 +213,8 @@ public class EventDetailsView {
             default -> "#1D4ED8";
         };
         return "-fx-font-weight: bold; -fx-text-fill: " + color + ";";
+    }
+
+    private record SaveControls(Button button, Label message) {
     }
 }
