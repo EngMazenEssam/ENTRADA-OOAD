@@ -34,7 +34,9 @@ public class LoginController {
 
         sceneManager.getUserSession().setCurrentUser(user);
         Page dashboard = dashboardFor(user.getRole());
-        if (user.getRole() == Role.ATTENDEE && sceneManager.isPageRegistered(Page.HOME)) {
+        if ((user.getRole() == Role.ATTENDEE
+                || user.getRole() == Role.SYSTEM_ADMINISTRATOR)
+                && sceneManager.isPageRegistered(Page.HOME)) {
             dashboard = Page.HOME;
         }
         if (dashboard == Page.ORGANIZER_DASHBOARD && !sceneManager.isPageRegistered(dashboard)) {

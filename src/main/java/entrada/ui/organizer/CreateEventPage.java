@@ -3,6 +3,7 @@ package entrada.ui.organizer;
 import entrada.controller.organizer.CreateEventController;
 import entrada.enums.EventCategory;
 import entrada.model.event.TicketTier;
+import entrada.ui.components.NavigationBar;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -66,7 +67,11 @@ public class CreateEventPage extends ScrollPane {
         form.setPadding(new Insets(24));
         StackPane container = new StackPane(form);
         container.setAlignment(Pos.TOP_CENTER);
-        setContent(container);
+        BorderPane root = new BorderPane();
+        root.setTop(new NavigationBar(controller.getSceneManager(),
+                controller.getSceneManager().getUserSession()));
+        root.setCenter(container);
+        setContent(root);
         setFitToWidth(true);
     }
 

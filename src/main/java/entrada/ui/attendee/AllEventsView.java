@@ -3,6 +3,7 @@ package entrada.ui.attendee;
 import entrada.controller.attendee.EventController;
 import entrada.enums.EventCategory;
 import entrada.repository.EventRepository.EventData;
+import entrada.ui.components.NavigationBar;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
@@ -35,7 +36,6 @@ public class AllEventsView {
         allEvents = controller.loadPublishedEvents();
 
         BorderPane root = new BorderPane();
-        root.setPadding(new Insets(16));
         root.setStyle("-fx-background-color: #F8FAFC;");
 
         // Top section: Title + Filters
@@ -86,15 +86,15 @@ public class AllEventsView {
         resetBtn.setOnMouseExited(e -> resetBtn.setStyle(GHOST_BTN));
 
         HBox row1 = new HBox(8, searchField, locationField, categoryBox, priceBox);
-        Button profile = new Button("Profile");
-        profile.setStyle(GHOST_BTN);
-        profile.setOnAction(e -> controller.openProfile());
-        HBox row2 = new HBox(8, fromDate, toDate, filterBtn, resetBtn, profile);
+        HBox row2 = new HBox(8, fromDate, toDate, filterBtn, resetBtn);
         row1.setAlignment(Pos.CENTER_LEFT);
         row2.setAlignment(Pos.CENTER_LEFT);
         VBox topBox = new VBox(10, title, countLabel, row1, row2);
         topBox.setPadding(new Insets(0, 0, 14, 0));
-        root.setTop(topBox);
+        NavigationBar navigationBar = new NavigationBar(
+                controller.getSceneManager(),
+                controller.getUserSession());
+        root.setTop(new VBox(navigationBar, topBox));
 
         // Center section: Scrollable list of event cards
         eventsListBox = new VBox(10);

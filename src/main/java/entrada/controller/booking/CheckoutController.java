@@ -65,4 +65,8 @@ public class CheckoutController {
         cancel();
         events.openEventDetails(eventId);
     }
+
+    public SceneManager getSceneManager() {
+        return scenes;
+    }
 }

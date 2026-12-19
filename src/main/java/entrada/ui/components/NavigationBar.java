@@ -18,10 +18,17 @@ import java.util.Objects;
 public class NavigationBar extends HBox {
     private final SceneManager sceneManager;
     private final UserSession userSession;
+    private final Runnable beforeNavigate;
 
     public NavigationBar(SceneManager sceneManager, UserSession userSession) {
+        this(sceneManager, userSession, () -> {
+        });
+    }
+
+    public NavigationBar(SceneManager sceneManager, UserSession userSession, Runnable beforeNavigate) {
         this.sceneManager = Objects.requireNonNull(sceneManager, "Scene manager is required");
         this.userSession = Objects.requireNonNull(userSession, "User session is required");
+        this.beforeNavigate = Objects.requireNonNull(beforeNavigate, "Before-navigation action is required");
         setSpacing(8);
         setPadding(new Insets(12));
         setAlignment(Pos.CENTER_LEFT);
@@ -44,6 +51,12 @@ public class NavigationBar extends HBox {
         if (userSession.hasRole(Role.SYSTEM_ADMINISTRATOR)) {
             getChildren().add(createNavigationButton("Manage Users", Page.MANAGE_USERS));
             getChildren().add(createNavigationButton("Manage Venues", Page.MANAGE_VENUES));
+        }
+        if (userSession.hasRole(Role.EVENT_ORGANIZER)) {
+            getChildren().add(createNavigationButton("Organizer Dashboard", Page.ORGANIZER_DASHBOARD));
+            getChildren().add(createNavigationButton("Create Event", Page.CREATE_EVENT));
+            getChildren().add(createNavigationButton("Manage Events", Page.MANAGE_EVENTS));
+            getChildren().add(createNavigationButton("Check-in", Page.CHECK_IN));
         }
 
         Region spacer = new Region();
@@ -69,14 +82,18 @@ public class NavigationBar extends HBox {
         Button logout = new Button("Logout");
         logout.setDisable(!userSession.isAuthenticated());
         logout.setOnAction(event -> {
+            beforeNavigate.run();
             userSession.logout();
-            safelyShow(Page.LOGIN);
+            if (sceneManager.isPageRegistered(Page.LOGIN) && sceneManager.canNavigateTo(Page.LOGIN)) {
+                sceneManager.showPage(Page.LOGIN);
+            }
         });
         return logout;
     }
 
     private void safelyShow(Page page) {
         if (sceneManager.isPageRegistered(page) && sceneManager.canNavigateTo(page)) {
+            beforeNavigate.run();
             sceneManager.showPage(page);
         }
     }

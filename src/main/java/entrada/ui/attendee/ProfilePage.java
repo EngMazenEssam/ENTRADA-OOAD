@@ -4,6 +4,7 @@ import entrada.controller.attendee.ProfileController;
 import entrada.model.user.User;
 import entrada.navigation.Page;
 import entrada.navigation.SceneManager;
+import entrada.ui.components.NavigationBar;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -32,7 +33,7 @@ public class ProfilePage extends ScrollPane {
         content.getChildren().add(logout);
         setFitToWidth(true);
         setFitToHeight(true);
-        setContent(content);
+        setContent(new VBox(new NavigationBar(scenes, scenes.getUserSession()), content));
     }
 
     private VBox personalInformation(User user) {

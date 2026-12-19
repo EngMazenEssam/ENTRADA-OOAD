@@ -3,6 +3,7 @@ package entrada.ui.attendee;
 import entrada.controller.attendee.EventController;
 import entrada.repository.EventRepository.EventData;
 import entrada.repository.EventRepository.TierData;
+import entrada.ui.components.NavigationBar;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Parent;
@@ -47,7 +48,8 @@ public class EventDetailsView {
         backBtn.setOnMouseEntered(e -> backBtn.setStyle(GHOST_BTN_HOVER));
         backBtn.setOnMouseExited(e -> backBtn.setStyle(GHOST_BTN));
         backBtn.setOnAction(e -> controller.goBackToAllEvents());
-        root.setTop(backBtn);
+        VBox top = new VBox(new NavigationBar(controller.getSceneManager(), controller.getUserSession()), backBtn);
+        root.setTop(top);
 
         EventData event = controller.getSelectedEvent();
         if (event == null) {

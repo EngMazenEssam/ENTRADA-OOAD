@@ -74,4 +74,8 @@ public class CreateEventController {
         scenes.getUserSession().logout();
         scenes.showPage(Page.LOGIN);
     }
+
+    public SceneManager getSceneManager() {
+        return scenes;
+    }
 }

@@ -49,11 +49,18 @@ public class EventController {
     }
 
     public void openProfile() {
-        sceneManager.showPage(Page.PROFILE);
+        if (sceneManager.isPageRegistered(Page.PROFILE)
+                && sceneManager.canNavigateTo(Page.PROFILE)) {
+            sceneManager.showPage(Page.PROFILE);
+        }
     }
 
     // Navigate from All Events -> Event Details
     public void openEventDetails(UUID eventId) {
+        if (eventId == null || !sceneManager.isPageRegistered(Page.EVENT_DETAILS)
+                || !sceneManager.canNavigateTo(Page.EVENT_DETAILS)) {
+            return;
+        }
         this.selectedEventId = eventId;
         sceneManager.showPage(Page.EVENT_DETAILS);
     }
@@ -67,7 +74,10 @@ public class EventController {
 
     // Navigate from Event Details -> All Events
     public void goBackToAllEvents() {
-        sceneManager.showPage(Page.EXPLORE_EVENTS);
+        if (sceneManager.isPageRegistered(Page.EXPLORE_EVENTS)
+                && sceneManager.canNavigateTo(Page.EXPLORE_EVENTS)) {
+            sceneManager.showPage(Page.EXPLORE_EVENTS);
+        }
     }
 
     public boolean isEventSaved(UUID eventId) {
@@ -99,5 +109,13 @@ public class EventController {
 
     public UUID getSelectedTierId() {
         return selectedTierId;
+    }
+
+    public SceneManager getSceneManager() {
+        return sceneManager;
+    }
+
+    public UserSession getUserSession() {
+        return userSession;
     }
 }

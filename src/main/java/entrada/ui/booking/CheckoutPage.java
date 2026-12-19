@@ -5,6 +5,7 @@ import entrada.enums.PaymentMethod;
 import entrada.model.user.Attendee;
 import entrada.repository.EventRepository.EventData;
 import entrada.repository.EventRepository.TierData;
+import entrada.ui.components.NavigationBar;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.geometry.Insets;
@@ -46,7 +47,11 @@ public class CheckoutPage extends ScrollPane {
             message.setText(e.getMessage());
         }
         content.getChildren().addAll(message, back);
-        setContent(new StackPane(content));
+        BorderPane root = new BorderPane();
+        root.setTop(new NavigationBar(controller.getSceneManager(),
+                controller.getSceneManager().getUserSession(), controller::cancel));
+        root.setCenter(new StackPane(content));
+        setContent(root);
         setFitToWidth(true);
     }
 
